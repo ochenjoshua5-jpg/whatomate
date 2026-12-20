@@ -13,6 +13,10 @@ import (
 
 func TestApp_FirstRunSetup(t *testing.T) {
 	app := newTestApp(t)
+	// Handler tests share one database. This non-parallel test needs a true
+	// first-run state and leaves the database clean before parallel tests start.
+	testutil.ResetTestDB(t, app.DB)
+	t.Cleanup(func() { testutil.ResetTestDB(t, app.DB) })
 
 	statusReq := testutil.NewRequest(t)
 	require.NoError(t, app.SetupStatus(statusReq))

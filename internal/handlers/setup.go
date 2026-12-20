@@ -78,7 +78,7 @@ func (a *App) CompleteSetup(r *fastglue.Request) error {
 	}()
 
 	// Transaction-scoped and automatically released on commit/rollback.
-	if tx.Dialector.Name() == "postgres" {
+	if tx.Name() == "postgres" {
 		if err := tx.Exec("SELECT pg_advisory_xact_lock(?)", int64(0x574841544f)).Error; err != nil {
 			tx.Rollback()
 			return r.SendErrorEnvelope(fasthttp.StatusInternalServerError, "Could not lock setup", nil, "")

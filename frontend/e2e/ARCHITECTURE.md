@@ -112,7 +112,7 @@ Use when there's **no UI surface** for what's being tested. Examples:
 ```ts
 test('agent role cannot create users', async ({ request }) => {
   const api = new ApiHelper(request)
-  await api.login('agent@test.com', 'password')
+  await api.login('agent@test.com', 'test-password-123')
   const resp = await api.post('/api/users', { email: 'x@x.com', ... })
   expect(resp.status()).toBe(403)
 })
@@ -206,7 +206,7 @@ Two test users. Pick deliberately.
 | User                | Source                       | Use for                                             |
 | ------------------- | ---------------------------- | --------------------------------------------------- |
 | `admin@admin.com` / the explicit CI password | Created only because the E2E workflow supplies `[default_admin]`. | Test-only API setup and seeding; production has no default account. |
-| `admin@test.com` / `password` | Created by `global-setup.ts`. Exists only after a successful global setup. | Tests that need a stable, predictable test user with role-mapped permissions. |
+| `admin@test.com` / `test-password-123` | Created by `global-setup.ts`. Exists only after a successful global setup. | Tests that need a stable, predictable test user with role-mapped permissions. |
 
 **`api.loginAsAdmin()` uses `admin@test.com`** — only call it if you know
 global-setup ran cleanly. For most tests, prefer `api.login('admin@admin.com', 'admin-password-123')`.
@@ -462,7 +462,7 @@ npx playwright show-report
 
 1. **Default to UI-driven** (`{ page }` fixture). Reach for API-only only
    when there is no UI surface — see [Two test styles](#two-test-styles).
-2. Use `admin@admin.com`/`admin` for setup; reach for `admin@test.com` only
+2. Use the workflow-only `admin@admin.com` account with its explicit CI password for setup; reach for `admin@test.com` only
    if you specifically need its role-mapped permissions. (Page-based admin
    flows that need `analytics:read` on the dashboard route will fail under
    `admin@test.com`.)

@@ -59,6 +59,14 @@ func SetupTestDB(t *testing.T) *gorm.DB {
 	return testDB.Session(&gorm.Session{})
 }
 
+// ResetTestDB removes all rows from the shared test database. It is only safe
+// in a non-parallel test and should be paired with t.Cleanup so later tests do
+// not inherit the fixture data.
+func ResetTestDB(t *testing.T, db *gorm.DB) {
+	t.Helper()
+	cleanupTables(db)
+}
+
 // SetupTestDBWithCleanup is like SetupTestDB but allows controlling cleanup behavior.
 func SetupTestDBWithCleanup(t *testing.T, cleanup bool) *gorm.DB {
 	t.Helper()
