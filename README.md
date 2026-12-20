@@ -106,6 +106,12 @@ go run ./cmd/whatomate server -migrate
 
 The public API remains compatible with existing inbox, template, campaign, chatbot, analytics, role, tenancy, calling, and integration clients. New simple screens compose those APIs rather than replacing them.
 
+## Android APK
+
+A minimal HTTPS-only Android wrapper is available in [`mobile/android`](mobile/android). It loads a verified Whatomate deployment directly so cookies, `/api`, and `/ws` stay on the same origin. It has no JavaScript bridge and stores no service secrets.
+
+The **Android APK** GitHub Actions workflow produces a clearly qualified downloadable artifact. Without operator-supplied release-signing secrets it is an installable evaluation debug build, not a production final release. See [App packaging](docs/APP_PACKAGING.md) for security, build, checksum, and signing details.
+
 ## Documentation
 
 - [Redesign audit](docs/REDESIGN_AUDIT.md)

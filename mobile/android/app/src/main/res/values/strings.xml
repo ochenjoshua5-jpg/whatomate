@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Whatomate</string>
+    <string name="connect_title">Connect Whatomate</string>
+    <string name="connect_description">Enter the secure web address where your business installed Whatomate.</string>
+    <string name="server_address">Whatomate web address</string>
+    <string name="server_hint">https://chat.example.com</string>
+    <string name="connect_action">Connect securely</string>
+    <string name="checking_server">Checking this address…</string>
+    <string name="https_note">Only a trusted HTTPS address is accepted. Your sign-in cookie stays with that server.</string>
+    <string name="source_code">Source code and licence</string>
+    <string name="about_source">About and source code</string>
+    <string name="about_message">Whatomate %1$s\nSource commit: %2$s\nLicensed under GNU AGPL-3.0.</string>
+    <string name="load_error_title">We could not open Whatomate</string>
+    <string name="retry">Try again</string>
+    <string name="change_address">Change address</string>
+    <string name="close_app">Close app</string>
+    <string name="stay">Stay</string>
+    <string name="root_back_title">What would you like to do?</string>
+    <string name="download_started">Download started</string>
+</resources>

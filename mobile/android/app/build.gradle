@@ -1,0 +1,112 @@
+plugins {
+    id "com.android.application"
+}
+
+def escapedBuildConfigValue = { String value ->
+    value.replace("\\", "\\\\").replace('"', '\\"')
+}
+
+def runNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").replaceAll("[^0-9]", "")
+def versionCodeValue = runNumber ? new BigInteger(runNumber).min(new BigInteger("2100000000")).intValue() : 1
+def versionNameValue = (System.getenv("WHATOMATE_VERSION_NAME") ?: "0.1.0").trim()
+def sourceCommit = (System.getenv("WHATOMATE_SOURCE_COMMIT") ?: "local").trim()
+def defaultServerUrl = (System.getenv("WHATOMATE_DEFAULT_SERVER_URL") ?: "").trim()
+
+if (!(versionNameValue ==~ /[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?/)) {
+    throw new GradleException("WHATOMATE_VERSION_NAME must be a semantic version such as 1.2.3")
+}
+if (defaultServerUrl) {
+    def serverUri
+    try {
+        serverUri = new URI(defaultServerUrl)
+    } catch (URISyntaxException ignored) {
+        throw new GradleException("WHATOMATE_DEFAULT_SERVER_URL is not a valid URI")
+    }
+    if (!serverUri.scheme?.equalsIgnoreCase("https") || !serverUri.host || serverUri.userInfo || serverUri.query || serverUri.fragment) {
+        throw new GradleException("WHATOMATE_DEFAULT_SERVER_URL must be an HTTPS URL without credentials, a query, or a fragment")
+    }
+}
+
+def releaseStore = System.getenv("WHATOMATE_ANDROID_KEYSTORE")
+def releaseStorePassword = System.getenv("WHATOMATE_ANDROID_STORE_PASSWORD")
+def releaseKeyAlias = System.getenv("WHATOMATE_ANDROID_KEY_ALIAS")
+def releaseKeyPassword = System.getenv("WHATOMATE_ANDROID_KEY_PASSWORD")
+def releaseSigningValues = [releaseStore, releaseStorePassword, releaseKeyAlias, releaseKeyPassword]
+def suppliedSigningValues = releaseSigningValues.count { it }
+if (suppliedSigningValues > 0 && suppliedSigningValues < releaseSigningValues.size()) {
+    throw new GradleException("Release signing requires all four WHATOMATE_ANDROID signing environment variables")
+}
+def releaseSigningReady = suppliedSigningValues == releaseSigningValues.size()
+if (releaseSigningReady && !file(releaseStore).isFile()) {
+    throw new GradleException("WHATOMATE_ANDROID_KEYSTORE does not point to a file")
+}
+
+android {
+    namespace = "com.ochenjoshua.whatomate"
+    compileSdk = 37
+
+    defaultConfig {
+        applicationId = "com.ochenjoshua.whatomate"
+        minSdk = 26
+        targetSdk = 37
+        versionCode = versionCodeValue
+        versionName = versionNameValue
+
+        testInstrumentationRunner = "android.test.InstrumentationTestRunner"
+        buildConfigField "String", "SOURCE_COMMIT", "\"${escapedBuildConfigValue(sourceCommit)}\""
+        buildConfigField "String", "DEFAULT_SERVER_URL", "\"${escapedBuildConfigValue(defaultServerUrl)}\""
+    }
+
+    if (releaseSigningReady) {
+        signingConfigs {
+            release {
+                storeFile = file(releaseStore)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
+                enableV4Signing = true
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
+        release {
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+            if (releaseSigningReady) {
+                signingConfig = signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    testOptions {
+        unitTests.returnDefaultValues = true
+    }
+
+    lint {
+        abortOnError = true
+        checkReleaseBuilds = true
+        warningsAsErrors = false
+    }
+}
+
+dependencies {
+    testImplementation "junit:junit:4.13.2"
+}

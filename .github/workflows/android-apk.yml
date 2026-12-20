@@ -1,0 +1,182 @@
+name: Android APK
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "mobile/android/**"
+      - ".github/workflows/android-apk.yml"
+      - "docs/APP_PACKAGING.md"
+  push:
+    branches: [main]
+    paths:
+      - "mobile/android/**"
+      - ".github/workflows/android-apk.yml"
+  workflow_dispatch:
+    inputs:
+      server_url:
+        description: "Optional trusted HTTPS Whatomate server URL (leave empty for the secure address screen)"
+        required: false
+        type: string
+      version_name:
+        description: "APK version in semantic version format"
+        required: true
+        default: "0.1.0"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ANDROID_PROJECT: mobile/android
+  WHATOMATE_DEFAULT_SERVER_URL: ${{ inputs.server_url || '' }}
+  WHATOMATE_VERSION_NAME: ${{ inputs.version_name || '0.1.0' }}
+  WHATOMATE_SOURCE_COMMIT: ${{ github.sha }}
+
+jobs:
+  build-apk:
+    name: Test and build APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out source
+        # actions/checkout v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Set up Java 21
+        # actions/setup-java v6.3.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        # android-actions/setup-android v4.0.4
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+
+      - name: Install pinned Android SDK packages
+        run: sdkmanager "platforms;android-37" "build-tools;37.0.0"
+
+      - name: Verify Gradle wrapper bootstrap files
+        working-directory: ${{ env.ANDROID_PROJECT }}
+        run: |
+          echo "3b8a25775a69158b5ad2b1d17a80a88dc7b40a352a73eb27d06c612a7ce68e98  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check --strict
+          echo "a5a5c199ba02189ae8c46a334223371a20599d9c298ef65e7540ede4a3f72d59  gradlew" | sha256sum --check --strict
+
+      - name: Configure Gradle
+        # gradle/actions/setup-gradle v6.5.0 (resolved annotated tag commit)
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      - name: Configure optional release signing
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.WHATOMATE_ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.WHATOMATE_ANDROID_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.WHATOMATE_ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.WHATOMATE_ANDROID_KEY_PASSWORD }}
+        run: |
+          present=0
+          for value in "$KEYSTORE_BASE64" "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD"; do
+            if [[ -n "$value" ]]; then present=$((present + 1)); fi
+          done
+          if [[ "$present" -ne 0 && "$present" -ne 4 ]]; then
+            echo "Release signing is partly configured. Add all four Android signing secrets or none of them." >&2
+            exit 1
+          fi
+          if [[ "$present" -eq 4 ]]; then
+            keystore="$RUNNER_TEMP/whatomate-release.jks"
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+            chmod 600 "$keystore"
+            echo "keystore=$keystore" >> "$GITHUB_OUTPUT"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "keystore=" >> "$GITHUB_OUTPUT"
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run unit tests, lint, and Android builds
+        working-directory: ${{ env.ANDROID_PROJECT }}
+        env:
+          WHATOMATE_ANDROID_KEYSTORE: ${{ steps.signing.outputs.keystore }}
+          WHATOMATE_ANDROID_STORE_PASSWORD: ${{ secrets.WHATOMATE_ANDROID_STORE_PASSWORD }}
+          WHATOMATE_ANDROID_KEY_ALIAS: ${{ secrets.WHATOMATE_ANDROID_KEY_ALIAS }}
+          WHATOMATE_ANDROID_KEY_PASSWORD: ${{ secrets.WHATOMATE_ANDROID_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon --stacktrace test lintRelease assembleDebug assembleRelease
+
+      - name: Prepare qualified APK artifact
+        id: artifact
+        working-directory: ${{ env.ANDROID_PROJECT }}
+        env:
+          RELEASE_SIGNED: ${{ steps.signing.outputs.signed }}
+        run: |
+          mkdir -p artifact
+          if [[ "$RELEASE_SIGNED" == "true" ]]; then
+            source_apk="app/build/outputs/apk/release/app-release.apk"
+            qualification="production-signed-release"
+            warning="Production-signed release APK. Keep the signing secrets available for every future update."
+          else
+            source_apk="app/build/outputs/apk/debug/app-debug.apk"
+            qualification="evaluation-debug-signed"
+            warning="Evaluation APK only: Android debug-signed, debuggable, and not a production final release."
+          fi
+          test -f "$source_apk"
+          apk_name="Whatomate-${qualification}-run-${GITHUB_RUN_NUMBER}.apk"
+          cp "$source_apk" "artifact/$apk_name"
+
+          apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$apksigner"
+          "$apksigner" verify --verbose --print-certs "artifact/$apk_name" > artifact/SIGNATURE.txt
+          (
+            cd artifact
+            sha256sum "$apk_name" > SHA256SUMS.txt
+          )
+          {
+            echo "Whatomate Android APK"
+            echo "Qualification: $qualification"
+            echo "Notice: $warning"
+            echo "Source commit: $GITHUB_SHA"
+            echo "GitHub run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "Version name: $WHATOMATE_VERSION_NAME"
+            if [[ -n "$WHATOMATE_DEFAULT_SERVER_URL" ]]; then
+              echo "Default server: $WHATOMATE_DEFAULT_SERVER_URL"
+            else
+              echo "Default server: none; the app asks for a verified HTTPS Whatomate address"
+            fi
+          } > artifact/BUILD-INFO.txt
+          echo "name=whatomate-android-${qualification}-${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          echo "apk=$apk_name" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK and verification files
+        # actions/upload-artifact v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ${{ steps.artifact.outputs.name }}
+          path: mobile/android/artifact/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+      - name: Summarize APK qualification
+        env:
+          RELEASE_SIGNED: ${{ steps.signing.outputs.signed }}
+          APK_NAME: ${{ steps.artifact.outputs.apk }}
+        run: |
+          {
+            echo "## Android APK"
+            echo
+            echo "Artifact file: \`$APK_NAME\`"
+            if [[ "$RELEASE_SIGNED" == "true" ]]; then
+              echo "This is a production-signed release build."
+            else
+              echo "This is an installable **evaluation debug build**, not a production final release."
+              echo "Configure all four documented signing secrets to produce a production-signed artifact."
+            fi
+            echo "The artifact also contains SHA256SUMS.txt, SIGNATURE.txt, and BUILD-INFO.txt."
+          } >> "$GITHUB_STEP_SUMMARY"
