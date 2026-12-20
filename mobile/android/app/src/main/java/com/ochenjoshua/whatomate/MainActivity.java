@@ -1,7 +1,6 @@
 package com.ochenjoshua.whatomate;
 
 import android.annotation.SuppressLint;
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
@@ -41,6 +40,9 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.ComponentActivity;
+import androidx.activity.OnBackPressedCallback;
+
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
@@ -66,7 +68,7 @@ import android.net.http.SslError;
  * device browser. This keeps HttpOnly cookies, CSRF, API calls and WebSockets on the
  * same origin just as they are in the PWA.
  */
-public final class MainActivity extends Activity {
+public final class MainActivity extends ComponentActivity {
     private static final String PREFS = "whatomate_mobile";
     private static final String PREF_SERVER_URL = "server_url";
     private static final String SOURCE_URL = "https://github.com/ochenjoshua5-jpg/whatomate";
@@ -84,6 +86,12 @@ public final class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                handleBack();
+            }
+        });
         preferences = getSharedPreferences(PREFS, MODE_PRIVATE);
         getWindow().setStatusBarColor(getColor(R.color.whatomate_surface));
         getWindow().setNavigationBarColor(getColor(R.color.whatomate_surface));
@@ -562,15 +570,13 @@ public final class MainActivity extends Activity {
         }
     }
 
-    @Override
-    @SuppressWarnings("deprecation")
-    public void onBackPressed() {
+    private void handleBack() {
         if (webView != null && webView.canGoBack()) {
             webView.goBack();
             return;
         }
         if (serverUrl == null) {
-            super.onBackPressed();
+            finish();
             return;
         }
         String[] choices = {
