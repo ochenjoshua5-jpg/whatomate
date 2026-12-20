@@ -88,8 +88,11 @@ jobs:
             --env POSTGRES_USER=whatomate \
             --env POSTGRES_PASSWORD=smoke-database-password \
             --env POSTGRES_DB=whatomate \
-            postgres:18-alpine
-          docker run --detach --name whatomate-redis --network whatomate-smoke redis:7-alpine
+            postgres:17-alpine
+          docker run --detach --name whatomate-redis --network whatomate-smoke \
+            --memory 256m --memory-swap 256m \
+            --volume whatomate-smoke-cache:/data \
+            redis:7-alpine redis-server --appendonly yes --appendfsync everysec --maxmemory 192mb --maxmemory-policy noeviction
           for attempt in $(seq 1 30); do
             if docker exec whatomate-postgres pg_isready -U whatomate -d whatomate >/dev/null 2>&1 \
               && docker exec whatomate-redis redis-cli ping | grep -q PONG; then
@@ -100,9 +103,11 @@ jobs:
           echo "PostgreSQL or Redis did not become ready" >&2
           exit 1
 
-      - name: Start Whatomate like a managed host
+      - name: Start Whatomate at the free Sandbox limit
         run: |
           docker run --detach --name whatomate-app --network whatomate-smoke -p 8080:8080 \
+            --memory 512m --memory-swap 512m --cpus 0.2 \
+            --volume whatomate-smoke-media:/var/data \
             --env WHATOMATE_APP__ENVIRONMENT=production \
             --env WHATOMATE_APP__DEBUG=false \
             --env WHATOMATE_APP__ENCRYPTION_KEY=smoke-encryption-key-at-least-32-characters \
@@ -113,7 +118,8 @@ jobs:
             --env WHATOMATE_JWT__SECRET=smoke-jwt-secret-at-least-32-characters \
             --env WHATOMATE_WHATSAPP__WEBHOOK_VERIFY_TOKEN=smoke-webhook-token \
             --env WHATOMATE_RATE_LIMIT__ENABLED=true \
-            --env WHATOMATE_STORAGE__LOCAL_PATH=/app/uploads \
+            --env WHATOMATE_STORAGE__LOCAL_PATH=/var/data/uploads \
+            --env WHATOMATE_CALLING__AUDIO_DIR=/var/data/audio \
             whatomate:smoke
 
       - name: Verify readiness and first-run API
@@ -132,6 +138,25 @@ jobs:
           curl --fail --silent http://127.0.0.1:8080/api/setup/status | tee /tmp/setup-status.json
           grep -q '"status":"success"' /tmp/ready.json
           grep -q '"setup_required":true' /tmp/setup-status.json
+          test "$(docker inspect --format '{{.HostConfig.Memory}}' whatomate-app)" -eq 536870912
+          test "$(docker inspect --format '{{.HostConfig.NanoCpus}}' whatomate-app)" -eq 200000000
+          docker stats --no-stream whatomate-app whatomate-redis
+
+      - name: Verify restart and persistent media and Redis
+        run: |
+          docker exec whatomate-app sh -c 'mkdir -p /var/data/uploads && printf persistent > /var/data/uploads/smoke-marker'
+          docker exec whatomate-redis redis-cli SET whatomate-smoke persistent | grep -q OK
+          docker exec whatomate-redis redis-cli SAVE | grep -q OK
+          docker restart whatomate-redis whatomate-app
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8080/ready | grep -q '"status":"success"'; then
+              break
+            fi
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:8080/ready | grep -q '"status":"success"'
+          docker exec whatomate-app grep -q persistent /var/data/uploads/smoke-marker
+          test "$(docker exec whatomate-redis redis-cli GET whatomate-smoke)" = persistent
 
       - name: Show container logs on failure
         if: failure()
@@ -141,4 +166,5 @@ jobs:
         if: always()
         run: |
           docker rm --force whatomate-app whatomate-postgres whatomate-redis 2>/dev/null || true
+          docker volume rm whatomate-smoke-media whatomate-smoke-cache 2>/dev/null || true
           docker network rm whatomate-smoke 2>/dev/null || true
