@@ -1,133 +1,122 @@
-<a href="https://zerodha.tech"><img src="https://zerodha.tech/static/images/github-badge.svg" align="right" alt="Zerodha Tech Badge" /></a>
-
 # Whatomate
 
-Modern, open-source WhatsApp Business Platform. Single binary app.
+Whatomate is a shared WhatsApp inbox for a small business. It helps a team:
 
-![Dashboard](docs/public/images/dashboard-light.png#gh-light-mode-only)
-![Dashboard](docs/public/images/dashboard-dark.png#gh-dark-mode-only)
+- reply to customer chats;
+- save customer details;
+- send approved messages to many opted-in customers;
+- turn on simple automatic replies;
+- see delivery and read results.
 
-## Features
+It uses the **official Meta WhatsApp Cloud API**. It does not connect through a QR code or an unofficial WhatsApp Web library.
 
-- **Multi-tenant Architecture**
-  Support multiple organizations with isolated data and configurations.
+## Try it with Docker
 
-- **Granular Roles & Permissions**
-  Customizable roles with fine-grained permissions. Create custom roles, assign specific permissions per resource (users, contacts, templates, etc.), and control access at the action level (read, create, update, delete). Super admins can manage multiple organizations.
+You need Docker Desktop (or Docker Engine with Compose).
 
-- **WhatsApp Cloud API Integration**
-  Connect with Meta's WhatsApp Business API for messaging.
-
-- **Real-time Chat**
-  Live messaging with WebSocket support for instant communication.
-
-- **Template Management**
-  Create and manage message templates approved by Meta.
-
-- **Bulk Campaigns**
-  Send campaigns to multiple contacts with retry support for failed messages.
-
-- **Chatbot Automation**
-  Keyword-based auto-replies, conversation flows with branching logic, and AI-powered responses (OpenAI, Anthropic, Google).
-
-- **Canned Responses**
-  Pre-defined quick replies with slash commands (`/shortcut`) and dynamic placeholders.
-
-- **Voice Calling & IVR**
-  Incoming and outgoing WhatsApp calls with IVR menus, DTMF routing, call transfers to agent teams, hold music, and call recording. See [calling docs](https://shridarpatil.github.io/whatomate/features/calling/).
-
-- **Analytics Dashboard**
-  Track messages, engagement, and campaign performance.
-
-<details>
-<summary>View more screenshots</summary>
-
-![Dashboard](docs/public/images/dashboard-light.png#gh-light-mode-only)
-![Dashboard](docs/public/images/dashboard-dark.png#gh-dark-mode-only)
-![Chatbot](docs/public/images/chatbot-light.png#gh-light-mode-only)
-![Chatbot](docs/public/images/chatbot-dark.png#gh-dark-mode-only)
-![Agent Analytics](docs/public/images/agent-analytics-light.png#gh-light-mode-only)
-![Agent Analytics](docs/public/images/agent-analytics-dark.png#gh-dark-mode-only)
-![Conversation Flow Builder](docs/public/images/conversation-flow-light.png#gh-light-mode-only)
-![Conversation Flow Builder](docs/public/images/conversation-flow-dark.png#gh-dark-mode-only)
-![Templates](docs/public/images/11-templates.png)
-![Campaigns](docs/public/images/13-campaigns.png)
-
-</details>
-
-## Installation
-
-### Docker
-
-The latest image is available on Docker Hub at [`shridh0r/whatomate:latest`](https://hub.docker.com/r/shridh0r/whatomate)
-
-```bash
-# Download compose file, sample config, and env file
-curl -LO https://raw.githubusercontent.com/shridarpatil/whatomate/main/docker/docker-compose.yml
-curl -LO https://raw.githubusercontent.com/shridarpatil/whatomate/main/config.example.toml
-curl -L https://raw.githubusercontent.com/shridarpatil/whatomate/main/docker/.env.example -o .env
-
-# Copy and edit config
-cp config.example.toml config.toml
-# Edit .env to set PostgreSQL credentials and timezone
-
-# Run services
-docker compose up -d
+```sh
+git clone https://github.com/ochenjoshua5-jpg/whatomate.git
+cd whatomate/docker
+./install.sh http://localhost:8080
 ```
 
-Go to `http://localhost:8080` and login with `admin@admin.com` / `admin`
+The installer generates unique database, login-token, encryption, and webhook secrets. It does not create a default password or overwrite an existing installation.
 
-__________________
+When the containers start, open <http://localhost:8080> and follow the setup screen:
 
-### Binary
+1. create the business owner;
+2. open **Finish setting up**;
+3. connect an official WhatsApp number;
+4. add your own phone as a customer;
+5. send a test message;
+6. activate a starter playbook.
 
-Download the [latest release](https://github.com/shridarpatil/whatomate/releases) and extract the binary.
+For an internet-facing installation, pass its HTTPS origin instead:
 
-```bash
-# Copy and edit config
-cp config.example.toml config.toml
-
-# Run with migrations
-./whatomate server -migrate
+```sh
+./install.sh https://chat.example.com
 ```
 
-Go to `http://localhost:8080` and login with `admin@admin.com` / `admin`
+Put a TLS reverse proxy in front of port 8080. The address must be an origin with no path. Read [Deployment](docs/DEPLOYMENT.md) before using real customer data.
 
-__________________
+### Daily navigation
 
-### Build from Source
+The normal view has five destinations:
 
-```bash
-git clone https://github.com/shridarpatil/whatomate.git
-cd whatomate
+- **Chats** — messages that need a reply
+- **Customers** — people and conversation context
+- **Send messages** — a three-step bulk-send flow
+- **Automations** — ready-made welcome, appointment, order, FAQ, and lead replies
+- **Results** — simple delivery, read, customer, and automation totals
 
-# Production build (single binary with embedded frontend)
-make build-prod
-./whatomate server -migrate
+Select the Whatomate logo to return Home. Technical tools are under **Advanced tools** in the user menu. Advanced mode changes navigation only; server permissions still control access.
+
+## Connect WhatsApp
+
+Whatomate supports Meta Embedded Signup when a Meta app ID and configuration ID are supplied by the operator. An administrator can also open **Advanced tools → Advanced settings → WhatsApp accounts** for manual Cloud API configuration.
+
+You will need a Meta business portfolio, WhatsApp Business Account, phone number, approved permissions, and a public HTTPS webhook. Meta—not Whatomate—approves templates and sets number quality and messaging limits.
+
+Do not send marketing messages without permission. Keep proof that each recipient opted in and honor opt-outs. Current Meta pricing and policy must be verified in Meta’s official documentation before production rollout; do not rely on old rates in blog posts.
+
+## Safety defaults
+
+- No built-in `admin/admin` account
+- One-time, transaction-locked owner setup
+- Passwords must contain at least 12 characters
+- HttpOnly cookie sessions and CSRF protection
+- Login and API rate limits required in production
+- A 32+ character secret-encryption key required in production
+- AES-256-GCM storage for configured service secrets
+- Tenant and permission checks remain on the server
+- Official Cloud API only
+
+Back up both the PostgreSQL volume and the generated `docker/config.toml`. Test a restore before relying on the service.
+
+## Development
+
+### Requirements
+
+- Go (version in `go.mod` / CI)
+- Node.js 22+
+- PostgreSQL 17+
+- Redis 7+
+
+### Frontend
+
+```sh
+cd frontend
+npm ci
+npm run typecheck
+npm run test:unit
+npm run build
+npm run dev -- --host 0.0.0.0
 ```
 
-See [configuration docs](https://shridarpatil.github.io/whatomate/getting-started/configuration/) for detailed setup options.
+The Vite server proxies `/api` and `/ws` to `http://localhost:8080`.
 
-## CLI Usage
+### Server
 
-```bash
-./whatomate server              # API + 1 worker (default)
-./whatomate server -workers=0   # API only
-./whatomate worker -workers=4   # Workers only (for scaling)
-./whatomate version             # Show version
+Copy `config.example.toml` to `config.toml`, set local database/Redis values, then run:
+
+```sh
+go test ./...
+go run ./cmd/whatomate server -migrate
 ```
 
-## Developers
+The public API remains compatible with existing inbox, template, campaign, chatbot, analytics, role, tenancy, calling, and integration clients. New simple screens compose those APIs rather than replacing them.
 
-The backend is written in Go ([Fastglue](https://github.com/zerodha/fastglue)) and the frontend is Vue.js 3 with Oat UI (vendored, no Tailwind).
-- If you are interested in contributing, please read [CONTRIBUTING.md](./CONTRIBUTING.md) first.
+## Documentation
 
-```bash
-# Development setup
-make run-migrate    # Backend (port 8080)
-cd frontend && npm run dev   # Frontend (port 3000)
-```
+- [Redesign audit](docs/REDESIGN_AUDIT.md)
+- [Business audit](docs/BUSINESS_AUDIT.md)
+- [Implementation plan](docs/REDESIGN_PLAN.md)
+- [Reference repository review](docs/REFERENCE_REPOS.md)
+- [License and commercial-use notes](docs/LICENSE_NOTES.md)
+- [Packaging options](docs/APP_PACKAGING.md)
+- [Deployment guide](docs/DEPLOYMENT.md)
+- Existing technical docs: [`docs/content`](docs/content)
 
 ## License
 
-See [LICENSE](LICENSE) for details.
+Whatomate is licensed under the [GNU Affero General Public License v3](LICENSE). Commercial use is allowed, but a hosted modified version carries source-availability and notice obligations. Preserve upstream attribution and review [License notes](docs/LICENSE_NOTES.md) with qualified counsel before selling a hosted or packaged product.
