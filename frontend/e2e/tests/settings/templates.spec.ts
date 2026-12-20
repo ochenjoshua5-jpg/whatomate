@@ -242,12 +242,12 @@ test.describe('Message Templates - Detail Page', () => {
     }
   })
 
-  test('should show breadcrumb navigation', async ({ page }) => {
+  test('should provide a clear back link from template details', async ({ page }) => {
     await page.goto('/templates')
     await page.waitForLoadState('networkidle')
 
     if (await navigateToFirstItem(page)) {
-      await expect(page.getByText('Templates').first()).toBeVisible()
+      await expect(page.locator('main').getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/templates')
     }
   })
 })

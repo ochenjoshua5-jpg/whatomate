@@ -477,7 +477,7 @@ export class ContactsPage extends TableSettingsPage {
   readonly importExportDialog: Locator
 
   constructor(page: Page) {
-    super(page, { headingText: 'Contacts', addButtonText: 'Add Contact' })
+    super(page, { headingText: 'Customers', addButtonText: 'Add Contact' })
     this.importExportButton = page.getByRole('button', { name: /Import.*Export/i })
     this.importExportDialog = page.locator('dialog[open]')
   }

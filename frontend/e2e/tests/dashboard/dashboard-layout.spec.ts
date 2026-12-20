@@ -11,7 +11,7 @@ const width = async (page: Page, i: number) => (await widgets(page).nth(i).bound
 test.describe('Dashboard edit layout', () => {
   test.beforeEach(async ({ page }) => {
     await loginAsAdmin(page)
-    await page.goto('/')
+    await page.goto('/advanced/dashboard')
     await page.waitForLoadState('networkidle')
     await expect(widgets(page).nth(1)).toBeVisible({ timeout: 10000 })
     await page.getByRole('button', { name: 'Edit Layout' }).click()

@@ -126,10 +126,13 @@ test.describe('Language Switching', () => {
       const languageSelect = page.locator('main select:has(option[value="es"])')
       await languageSelect.selectOption('es')
 
-      // Sidebar nav items should be in Spanish
+      // The five default business jobs should be translated without exposing
+      // the Advanced navigation that is hidden by default.
       const sidebar = page.locator('aside')
-      await expect(sidebar.getByText('Panel')).toBeVisible() // Dashboard -> Panel
-      await expect(sidebar.getByText('Configuración')).toBeVisible() // Settings -> Configuración
+      for (const label of ['Chats', 'Clientes', 'Enviar mensajes', 'Automatizaciones', 'Resultados']) {
+        await expect(sidebar.getByText(label, { exact: true })).toBeVisible()
+      }
+      await expect(sidebar.getByText('Configuración', { exact: true })).toHaveCount(0)
     })
   })
 })

@@ -8,6 +8,10 @@ import {
   type TestUserHandle,
 } from '../../framework'
 
+async function enableAdvancedNavigation(page: Page) {
+  await page.addInitScript(() => localStorage.setItem('whatomate-advanced-mode', 'true'))
+}
+
 // Helper to read the visible sidebar menu items as plain text.
 async function getSidebarMenuItems(page: Page): Promise<string[]> {
   const items: string[] = []
@@ -65,9 +69,9 @@ test.describe('Custom Role with Limited Permissions', () => {
     await expect(page.locator('body')).not.toContainText('forbidden', { ignoreCase: true })
   })
 
-  test('user lands on first accessible page after login', async ({ page }) => {
+  test('user lands on Home after login', async ({ page }) => {
     await loginAs(page, user)
-    expect(page.url()).toContain('/chat')
+    expect(new URL(page.url()).pathname).toBe('/')
   })
 })
 
@@ -94,7 +98,8 @@ test.describe('Role with Settings Access', () => {
     await api.deleteRole(user.role.id).catch(() => {})
   })
 
-  test('user with settings permission sees Settings menu', async ({ page }) => {
+  test('user with settings permission sees Settings in Advanced navigation', async ({ page }) => {
+    await enableAdvancedNavigation(page)
     await loginAs(page, user)
     await page.waitForSelector('aside nav')
     await page.waitForTimeout(500)
@@ -123,7 +128,8 @@ test.describe('Role with Settings Access', () => {
 // Uses admin@test.com (the canonical admin-role user) deliberately —
 // testing the admin role's behavior, not super-admin's.
 test.describe('Admin vs Limited Role Comparison', () => {
-  test('admin sees all menu items', async ({ page }) => {
+  test('admin sees daily jobs and Advanced settings when enabled', async ({ page }) => {
+    await enableAdvancedNavigation(page)
     await loginAsAdmin(page)
     await page.waitForSelector('aside nav')
     await page.waitForTimeout(500)
