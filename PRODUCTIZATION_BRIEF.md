@@ -1,8 +1,8 @@
 # Whatomate: repository and productization brief
 
-**Prepared:** 2026-12-20  
-**Repository:** `ochenjoshua5-jpg/whatomate`  
-**Working branch:** `arena/da4c7df0-whatomate`  
+**Prepared:** 2026-12-20
+**Repository:** `ochenjoshua5-jpg/whatomate`
+**Working branch:** `arena/da4c7df0-whatomate`
 **Base commit:** `f6fa49eb3dec8653cfdc7afa3c58277f2a891085`
 
 ## 1. Executive summary

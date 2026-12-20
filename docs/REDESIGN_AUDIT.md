@@ -1,7 +1,7 @@
 # Whatomate UX redesign audit
 
-**Audit date:** 2026-12-20  
-**Audited commit:** `f6fa49eb3dec8653cfdc7afa3c58277f2a891085`  
+**Audit date:** 2026-12-20
+**Audited commit:** `f6fa49eb3dec8653cfdc7afa3c58277f2a891085`
 **Method:** repository inspection of all 50 Vue views, router, navigation, shared components, stores, API services, English strings, backend routes/models, configuration, Docker packaging, and existing documentation. Click counts start on the authenticated dashboard, use the shortest visible path, and exclude typing/scrolling.
 
 ## Executive finding

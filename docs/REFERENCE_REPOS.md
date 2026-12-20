@@ -1,6 +1,6 @@
 # Reference repositories
 
-**Reviewed:** 2026-12-20  
+**Reviewed:** 2026-12-20
 **Source boundary:** GitHub repository metadata, README and repository license files only. External product sites and hosted documentation were not reachable from this environment. These projects are design/architecture references; no source code was copied.
 
 ## Selection

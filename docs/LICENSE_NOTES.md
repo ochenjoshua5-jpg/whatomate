@@ -1,6 +1,6 @@
 # License and commercial-use notes
 
-**Checked:** 2026-12-20  
+**Checked:** 2026-12-20
 **Repository file:** `/LICENSE`
 
 ## Confirmed license

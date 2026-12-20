@@ -1,6 +1,6 @@
 # Whatomate business-product audit
 
-**Date:** 2026-12-20  
+**Date:** 2026-12-20
 **Scope:** product, customer journey, commercial readiness, security, operations, packaging, and maintainability.
 
 ## Product in one sentence
