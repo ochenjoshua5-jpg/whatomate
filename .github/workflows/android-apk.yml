@@ -59,8 +59,9 @@ jobs:
         # android-actions/setup-android v4.0.4
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
 
-      - name: Install pinned Android SDK packages
-        run: sdkmanager "platforms;android-37" "build-tools;37.0.0"
+      - name: Install Android 37 platform
+        # AGP 9.4.1 selects its compatible Build Tools revision.
+        run: sdkmanager "platforms;android-37"
 
       - name: Verify Gradle wrapper bootstrap files
         working-directory: ${{ env.ANDROID_PROJECT }}
