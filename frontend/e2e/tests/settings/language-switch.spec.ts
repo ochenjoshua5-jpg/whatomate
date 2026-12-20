@@ -103,9 +103,11 @@ test.describe('Language Switching', () => {
       const userMenuButton = page.locator('aside').getByRole('button').filter({ hasText: /@/ }).first()
       await userMenuButton.click()
 
-      // The language switcher is a native select inside the open user menu
+      // The language switcher lazily loads the locale chunk. Wait until that
+      // async update is persisted before navigating away from the menu.
       const popoverContent = page.locator('aside [popover]:popover-open')
       await popoverContent.locator('select').selectOption('es')
+      await expect.poll(() => page.evaluate(() => localStorage.getItem('locale'))).toBe('es')
 
       // Close user menu by pressing Escape
       await page.keyboard.press('Escape')
