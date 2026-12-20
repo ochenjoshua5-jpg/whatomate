@@ -97,6 +97,12 @@ jobs:
           [storage]
           type = "local"
           local_path = "./uploads"
+
+          # Test-only explicit bootstrap. Production has no default account.
+          [default_admin]
+          email = "admin@admin.com"
+          password = "admin-password-123"
+          full_name = "E2E Administrator"
           EOF
 
       # Build frontend FIRST so it can be embedded in the backend

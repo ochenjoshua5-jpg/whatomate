@@ -141,10 +141,7 @@ const initiateSSO = (provider: string) => {
           </div>
 
           <footer class="align-center mt-6">
-            <p class="text-light">
-              {{ $t('auth.noAccount') }}
-              <RouterLink to="/register">{{ $t('auth.signUp') }}</RouterLink>
-            </p>
+            <p class="text-light">Need access? Ask the business owner to add you.</p>
           </footer>
         </article>
         <p class="text-light align-center">

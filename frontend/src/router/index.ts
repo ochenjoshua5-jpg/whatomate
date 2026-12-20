@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { setupService } from '@/services/api'
 
 // Permission-based route meta type
 declare module 'vue-router' {
@@ -16,6 +17,12 @@ const normalizedBasePath = basePath.endsWith('/') ? basePath : basePath + '/'
 const router = createRouter({
   history: createWebHistory(normalizedBasePath),
   routes: [
+    {
+      path: '/setup',
+      name: 'setup',
+      component: () => import('@/views/auth/SetupView.vue'),
+      meta: { requiresAuth: false }
+    },
     {
       path: '/login',
       name: 'login',
@@ -41,6 +48,35 @@ const router = createRouter({
       children: [
         {
           path: '',
+          name: 'home',
+          component: () => import('@/views/home/HomeView.vue')
+        },
+        {
+          path: 'results',
+          name: 'results',
+          component: () => import('@/views/results/ResultsView.vue'),
+          meta: { permission: 'analytics' }
+        },
+        {
+          path: 'send',
+          name: 'send-messages',
+          component: () => import('@/views/send/SendMessagesView.vue'),
+          meta: { permission: 'campaigns' }
+        },
+        {
+          path: 'send/new',
+          name: 'send-message-new',
+          component: () => import('@/views/send/SendWizardView.vue'),
+          meta: { permission: 'campaigns' }
+        },
+        {
+          path: 'automations',
+          name: 'automations',
+          component: () => import('@/views/automations/AutomationsView.vue'),
+          meta: { permission: 'settings.chatbot' }
+        },
+        {
+          path: 'advanced/dashboard',
           name: 'dashboard',
           component: () => import('@/views/dashboard/DashboardView.vue'),
           meta: { permission: 'analytics' }
@@ -343,9 +379,12 @@ const router = createRouter({
 // Navigation items with permissions in priority order (matches AppLayout.vue)
 // Used to find the first accessible route for a user
 const navigationOrder = [
-  { path: '/', permission: 'analytics' },
+  { path: '/', permission: '' },
   { path: '/chat', permission: 'chat' },
   { path: '/contacts', permission: 'contacts' },
+  { path: '/send', permission: 'campaigns' },
+  { path: '/automations', permission: 'settings.chatbot' },
+  { path: '/results', permission: 'analytics' },
   { path: '/chatbot', permission: 'settings.chatbot', childPaths: [
     { path: '/chatbot', permission: 'settings.chatbot' },
     { path: '/chatbot/keywords', permission: 'chatbot.keywords' },
@@ -383,7 +422,7 @@ const navigationOrder = [
 function getFirstAccessibleRoute(authStore: ReturnType<typeof useAuthStore>): string {
   for (const item of navigationOrder) {
     // Check if user has permission for this item
-    if (authStore.hasPermission(item.permission, 'read')) {
+    if (!item.permission || authStore.hasPermission(item.permission, 'read')) {
       return item.path
     }
     // Check child paths if available
@@ -399,9 +438,36 @@ function getFirstAccessibleRoute(authStore: ReturnType<typeof useAuthStore>): st
   return '/profile'
 }
 
+let setupRequiredCache: boolean | null = null
+
+export function markSetupComplete() {
+  setupRequiredCache = false
+}
+
+async function setupIsRequired(): Promise<boolean> {
+  if (setupRequiredCache !== null) return setupRequiredCache
+  try {
+    const response = await setupService.status()
+    const data = (response.data as any).data || response.data
+    setupRequiredCache = Boolean(data.setup_required)
+  } catch {
+    // A temporary status failure must not lock existing users out of sign-in.
+    setupRequiredCache = false
+  }
+  return setupRequiredCache
+}
+
 // Navigation guard
 router.beforeEach(async (to, _from, next) => {
   const authStore = useAuthStore()
+  const setupRequired = await setupIsRequired()
+
+  if (setupRequired && to.name !== 'setup') {
+    return next({ name: 'setup' })
+  }
+  if (!setupRequired && to.name === 'setup') {
+    return next(authStore.isAuthenticated ? { path: '/' } : { name: 'login' })
+  }
 
   // Hydrate the store from localStorage before any route decision — an authenticated user hitting /login must be redirected away.
   if (!authStore.isAuthenticated && (to.meta.requiresAuth !== false || to.name === 'login' || to.name === 'register')) {

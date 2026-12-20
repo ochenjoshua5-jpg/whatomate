@@ -44,8 +44,8 @@ func TestLoad_AppliesDefaultsForMissingFields(t *testing.T) {
 	assert.Equal(t, "https://graph.facebook.com", cfg.WhatsApp.BaseURL)
 	assert.Equal(t, "local", cfg.Storage.Type)
 	assert.Equal(t, "./uploads", cfg.Storage.LocalPath)
-	assert.Equal(t, "admin@admin.com", cfg.DefaultAdmin.Email)
-	assert.Equal(t, "admin", cfg.DefaultAdmin.Password)
+	assert.Empty(t, cfg.DefaultAdmin.Email)
+	assert.Empty(t, cfg.DefaultAdmin.Password)
 }
 
 func TestLoad_FileValuesOverrideDefaults(t *testing.T) {

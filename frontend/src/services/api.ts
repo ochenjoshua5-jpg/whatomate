@@ -146,6 +146,12 @@ export const authService = {
   getWSToken: () => api.get('/auth/ws-token'),
 }
 
+export const setupService = {
+  status: () => api.get<{ setup_required: boolean }>('/setup/status'),
+  complete: (data: { business_name: string; full_name: string; email: string; password: string }) =>
+    api.post('/setup', data),
+}
+
 export const usersService = {
   list: (params?: { search?: string; page?: number; limit?: number; role_id?: string; online_only?: boolean }) =>
     api.get('/users', { params }),
@@ -1140,7 +1146,7 @@ export interface CallTransfer {
   caller_phone: string
   contact_id: string
   whatsapp_account: string
-  status: 'waiting' | 'connected' | 'completed' | 'abandoned' | 'no_answer'
+  status: 'waiting' | 'connecting' | 'connected' | 'completed' | 'abandoned' | 'no_answer'
   team_id?: string
   agent_id?: string
   initiating_agent_id?: string

@@ -20,3 +20,14 @@ app.use(i18n)
 
 await initLocale()
 app.mount('#app')
+
+// Keep customer data online-only, but cache the application shell so an
+// installed app can explain that it is offline and recover cleanly.
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    const configuredBase = ((window as any).__BASE_PATH__ ?? '').replace(/\/$/, '')
+    const serviceWorkerURL = `${configuredBase}/sw.js` || '/sw.js'
+    const scope = `${configuredBase}/` || '/'
+    navigator.serviceWorker.register(serviceWorkerURL, { scope }).catch(() => undefined)
+  })
+}

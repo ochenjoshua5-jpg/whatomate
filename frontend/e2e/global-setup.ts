@@ -37,7 +37,7 @@ async function globalSetup() {
   // This user has IsSuperAdmin=true and can create users in any org
   const defaultAdmin = {
     email: 'admin@admin.com',
-    password: 'admin',
+    password: 'admin-password-123',
   }
 
   let csrfToken: string | null = null

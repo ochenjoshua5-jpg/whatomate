@@ -75,7 +75,7 @@ changes, error rendering.
 ```ts
 test('admin can create + see + delete a webhook', async ({ page, request }) => {
   const api = new ApiHelper(request)
-  await api.login('admin@admin.com', 'admin')
+  await api.login('admin@admin.com', 'admin-password-123')
 
   await loginAsAdmin(page)
   await page.goto('/settings/webhooks')
@@ -170,7 +170,7 @@ test.describe('Webhooks', () => {
 
   test.beforeEach(async ({ request }) => {
     api = new ApiHelper(request)
-    await api.login('admin@admin.com', 'admin')
+    await api.login('admin@admin.com', 'admin-password-123')
     // …seed data…
   })
 
@@ -192,7 +192,7 @@ test.describe('Webhooks', () => {
 ```ts
 test('does the thing', async ({ request }) => {
   const api = new ApiHelper(request)
-  await api.login('admin@admin.com', 'admin')   // ❌ if beforeEach already logged in
+  await api.login('admin@admin.com', 'admin-password-123')   // ❌ if beforeEach already logged in
   ...
 })
 ```
@@ -205,11 +205,11 @@ Two test users. Pick deliberately.
 
 | User                | Source                       | Use for                                             |
 | ------------------- | ---------------------------- | --------------------------------------------------- |
-| `admin@admin.com` / `admin` | Created by Go migrations (`-migrate`). Always exists. | Default. API setup, seeding, anything that doesn't care which org. |
+| `admin@admin.com` / the explicit CI password | Created only because the E2E workflow supplies `[default_admin]`. | Test-only API setup and seeding; production has no default account. |
 | `admin@test.com` / `password` | Created by `global-setup.ts`. Exists only after a successful global setup. | Tests that need a stable, predictable test user with role-mapped permissions. |
 
 **`api.loginAsAdmin()` uses `admin@test.com`** — only call it if you know
-global-setup ran cleanly. For most tests, prefer `api.login('admin@admin.com', 'admin')`.
+global-setup ran cleanly. For most tests, prefer `api.login('admin@admin.com', 'admin-password-123')`.
 
 The page-based `loginAsAdmin(page)` helper (in `helpers/auth.ts`) also uses
 `admin@test.com`.
@@ -450,7 +450,7 @@ npx playwright show-report
 | --- | --- | --- |
 | `CSRF token mismatch` on login | Calling `api.login()` twice on the same `request` context. | Log in once in `beforeEach`, share via outer scope. |
 | 500 on PUT after DELETE | Soft-delete + unique index without `deleted_at`. | Use `Unscoped().Delete()` in the handler, or change the index. |
-| `Login failed` in tests using `api.loginAsAdmin()` | `admin@test.com` not created (global-setup failed). | Use `api.login('admin@admin.com', 'admin')` instead. |
+| `Login failed` in tests using `api.loginAsAdmin()` | `admin@test.com` not created (global-setup failed). | Use `api.login('admin@admin.com', 'admin-password-123')` instead. |
 | `expect(...).toBeDefined()` fails right after PUT | Silent server error; `api.put` doesn't throw on non-2xx. | Add `expect(resp.ok(), await resp.text()).toBe(true)` before reading data. |
 | `page.goto` 30 s timeout on `/login` | Vite dev server cold-start; `load` event hangs. | Use prod build via `vite preview`, or `waitUntil: 'domcontentloaded'`. |
 | `should record a change to "role_id"` fails on user update | Audit diff records the preloaded relation's JSON tag (`role`), not the FK column. | Don't assert on a specific field name unless verified — drop `expectedFields` or use `role`. |

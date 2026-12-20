@@ -40,9 +40,9 @@ test.describe('Login', () => {
     await expect(page).toHaveURL(/\/login/)
   })
 
-  test('should navigate to register page', async ({ page }) => {
-    await loginPage.goToRegister()
-    await expect(page).toHaveURL(/\/register/)
+  test('should explain how a teammate gets access', async ({ page }) => {
+    await expect(page.getByText('Need access? Ask the business owner to add you.')).toBeVisible()
+    await expect(page.getByRole('link', { name: /sign up/i })).toHaveCount(0)
   })
 
   test('should logout successfully', async ({ page }) => {
