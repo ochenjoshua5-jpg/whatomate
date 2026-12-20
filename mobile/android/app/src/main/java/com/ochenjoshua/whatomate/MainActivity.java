@@ -72,7 +72,7 @@ public final class MainActivity extends ComponentActivity {
     private static final String PREFS = "whatomate_mobile";
     private static final String PREF_SERVER_URL = "server_url";
     private static final String SOURCE_URL = "https://github.com/ochenjoshua5-jpg/whatomate";
-    private static final String DEPLOY_URL = "https://render.com/deploy?repo=https://github.com/ochenjoshua5-jpg/whatomate";
+    private static final String DEPLOY_URL = "https://github.com/ochenjoshua5-jpg/whatomate/blob/main/docs/HOSTED_DEPLOYMENT.md";
     private static final int FILE_CHOOSER_REQUEST = 4102;
     private static final int MAX_STATUS_RESPONSE_BYTES = 65_536;
 

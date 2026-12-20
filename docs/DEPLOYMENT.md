@@ -1,6 +1,6 @@
 # Production deployment guide
 
-For the simplest managed app/database/cache/TLS setup, start with [Put Whatomate online](HOSTED_DEPLOYMENT.md) and the repository's `render.yaml` Blueprint. Continue here for the provider-neutral production controls and self-managed Docker route.
+For a zero-dollar hosted pilot, start with [Run Whatomate online for $0/month](HOSTED_DEPLOYMENT.md) and `northflank-template.json`. For an explicitly approved paid managed upgrade, see [Render deployment](RENDER_DEPLOYMENT.md). Continue here for provider-neutral production controls and the self-managed Docker route.
 
 ## 1. Choose an address
 

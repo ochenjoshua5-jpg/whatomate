@@ -72,9 +72,9 @@ Why this approach was selected:
 
 ### User flow
 
-A trusted operator may configure a default server through `WHATOMATE_DEFAULT_SERVER_URL`. The public workflow leaves it blank by default, so the first screen asks for the business's HTTPS Whatomate address. A plain host name is safely upgraded to `https://`; explicit HTTP is still rejected. Before saving a user-entered address, the app checks `<address>/api/setup/status` for the expected JSON envelope. The saved address contains no credentials and can be changed from the back-button menu. People without an address can open the managed deployment flow directly from this screen.
+A trusted operator may configure a default server through `WHATOMATE_DEFAULT_SERVER_URL`. The public workflow leaves it blank by default, so the first screen asks for the business's HTTPS Whatomate address. A plain host name is safely upgraded to `https://`; explicit HTTP is still rejected. Before saving a user-entered address, the app checks `<address>/api/setup/status` for the expected JSON envelope. The saved address contains no credentials and can be changed from the back-button menu. People without an address can open the zero-dollar hosted deployment guide directly from this screen.
 
-This runtime address flow makes the evaluation APK useful without committing a deployment URL. Vercel was checked on 2026-12-20; the connected account has no Whatomate project, so no Vercel URL is embedded.
+This runtime address flow makes the evaluation APK useful without committing a deployment URL. Vercel and Supabase were checked on 2026-12-20, but splitting the existing worker/WebSocket architecture across those products would be incomplete. The APK instead links to the zero-dollar, always-on Docker deployment guide; no fixed service URL or credential is embedded.
 
 ### Security boundary
 

@@ -1,10 +1,12 @@
-name: Deployment Smoke Test
+name: Deployment Contract Smoke Test
 
 on:
   pull_request:
     branches: [main]
     paths:
       - "render.yaml"
+      - "northflank-template.json"
+      - "scripts/verify-hosted-deployment.sh"
       - "docker/Dockerfile"
       - "config.example.toml"
       - "cmd/**"
@@ -15,6 +17,8 @@ on:
     branches: [main]
     paths:
       - "render.yaml"
+      - "northflank-template.json"
+      - "scripts/verify-hosted-deployment.sh"
       - "docker/Dockerfile"
       - "config.example.toml"
       - "cmd/**"
@@ -41,7 +45,33 @@ jobs:
         # actions/checkout v7.0.1
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - name: Parse deployment Blueprint
+      - name: Validate zero-dollar hosting contract
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          blueprint = json.loads(Path("northflank-template.json").read_text())
+          assert blueprint["apiVersion"] == "v1.2"
+          steps = blueprint["spec"]["spec"]["steps"][1]["spec"]["steps"]
+          assert [step["kind"] for step in steps] == [
+              "Addon", "DeploymentService", "CombinedService", "Volume", "Volume", "SecretGroup",
+              "Workflow", "Action", "Condition"
+          ]
+          assert sum(step["kind"] in {"DeploymentService", "CombinedService"} for step in steps) == 2
+          database, cache, app = (steps[index]["spec"] for index in range(3))
+          assert database["type"] == "postgresql" and database["billing"]["replicas"] == 1
+          assert cache["billing"]["deploymentPlan"] == "nf-compute-10"
+          assert app["billing"]["deploymentPlan"] == "nf-compute-20"
+          assert any(check.get("path") == "/ready" for check in app["healthChecks"])
+          aliases = steps[5]["spec"]["addonDependencies"][0]["keys"][0]["aliases"]
+          assert aliases == ["WHATOMATE_DATABASE__URL"]
+          assert database["backupSchedules"][0]["retentionTime"] == 7
+          assert all(step["spec"]["backupSchedules"][0]["retentionTime"] == 7 for step in steps[3:5])
+          print("Northflank zero-dollar contract validated")
+          PY
+          bash -n scripts/verify-hosted-deployment.sh
+
+      - name: Parse paid deployment Blueprint
         run: |
           docker build --target frontend-builder --file docker/Dockerfile --tag whatomate-frontend:smoke .
           docker run --rm --volume "$PWD/render.yaml:/tmp/render.yaml:ro" \
