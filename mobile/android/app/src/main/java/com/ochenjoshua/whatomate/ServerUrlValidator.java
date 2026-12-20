@@ -14,6 +14,9 @@ public final class ServerUrlValidator {
         }
 
         String value = input.trim();
+        if (!value.contains("://")) {
+            value = "https://" + value;
+        }
         final URI parsed;
         try {
             parsed = new URI(value);

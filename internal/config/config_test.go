@@ -117,6 +117,34 @@ port = 8080
 	assert.Equal(t, 1234, cfg.Server.Port, "WHATOMATE_SERVER__PORT must override file")
 }
 
+func TestLoad_ManagedConnectionURLsFromEnv(t *testing.T) {
+	t.Setenv("WHATOMATE_DATABASE__URL", "postgresql://whatomate:p%40ss@db.internal:5432/whatomate?sslmode=require")
+	t.Setenv("WHATOMATE_REDIS__URL", "rediss://default:p%40ss@cache.internal:6380/2")
+
+	cfg, err := config.Load("")
+	require.NoError(t, err)
+	assert.Equal(t, "postgresql://whatomate:p%40ss@db.internal:5432/whatomate?sslmode=require", cfg.Database.URL)
+	assert.Equal(t, "rediss://default:p%40ss@cache.internal:6380/2", cfg.Redis.URL)
+}
+
+func TestLoad_ConnectionURLRejectsInvalidWithoutLeakingSecret(t *testing.T) {
+	for name, env := range map[string]map[string]string{
+		"database scheme": {"WHATOMATE_DATABASE__URL": "mysql://owner:do-not-print@db.internal/whatomate"},
+		"database name":   {"WHATOMATE_DATABASE__URL": "postgres://owner:do-not-print@db.internal"},
+		"redis scheme":    {"WHATOMATE_REDIS__URL": "http://default:do-not-print@cache.internal"},
+		"redis host":      {"WHATOMATE_REDIS__URL": "redis://default:do-not-print@"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			for key, value := range env {
+				t.Setenv(key, value)
+			}
+			_, err := config.Load("")
+			require.Error(t, err)
+			assert.NotContains(t, err.Error(), "do-not-print")
+		})
+	}
+}
+
 func TestLoad_EmptyConfigPathStillLoadsDefaults(t *testing.T) {
 	cfg, err := config.Load("")
 	require.NoError(t, err)

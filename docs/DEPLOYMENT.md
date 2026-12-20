@@ -1,5 +1,7 @@
 # Production deployment guide
 
+For the simplest managed app/database/cache/TLS setup, start with [Put Whatomate online](HOSTED_DEPLOYMENT.md) and the repository's `render.yaml` Blueprint. Continue here for the provider-neutral production controls and self-managed Docker route.
+
 ## 1. Choose an address
 
 Use a dedicated HTTPS origin such as `https://chat.example.com`. Whatomate’s `server.public_url` accepts an origin only; put any path prefix in `server.base_path`.

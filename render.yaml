@@ -1,0 +1,112 @@
+# yaml-language-server: $schema=https://render.com/schema/render.yaml.json
+# One-click hosted Whatomate: app + embedded worker, managed PostgreSQL,
+# managed Key Value (Redis-compatible), HTTPS, health checks, and durable media.
+
+version: "1"
+
+previews:
+  generation: off
+
+services:
+  - type: web
+    name: whatomate
+    runtime: docker
+    plan: 0.5c-512mb
+    region: frankfurt
+    dockerfilePath: ./docker/Dockerfile
+    dockerContext: .
+    healthCheckPath: /ready
+    autoDeployTrigger: checksPass
+    maxShutdownDelaySeconds: 120
+    disk:
+      name: whatomate-media
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: WHATOMATE_APP__ENVIRONMENT
+        value: production
+      - key: WHATOMATE_APP__DEBUG
+        value: "false"
+      - key: WHATOMATE_APP__ENCRYPTION_KEY
+        generateValue: true
+      - key: WHATOMATE_SERVER__HOST
+        value: 0.0.0.0
+      - key: WHATOMATE_SERVER__PORT
+        value: "10000"
+      - key: WHATOMATE_SERVER__PUBLIC_URL
+        fromService:
+          type: web
+          name: whatomate
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: WHATOMATE_SERVER__ALLOWED_ORIGINS
+        fromService:
+          type: web
+          name: whatomate
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: WHATOMATE_DATABASE__URL
+        fromDatabase:
+          name: whatomate-db
+          property: connectionString
+      - key: WHATOMATE_DATABASE__MAX_OPEN_CONNS
+        value: "10"
+      - key: WHATOMATE_DATABASE__MAX_IDLE_CONNS
+        value: "5"
+      - key: WHATOMATE_REDIS__URL
+        fromService:
+          type: keyvalue
+          name: whatomate-cache
+          property: connectionString
+      - key: WHATOMATE_JWT__SECRET
+        generateValue: true
+      - key: WHATOMATE_STORAGE__TYPE
+        value: local
+      - key: WHATOMATE_STORAGE__LOCAL_PATH
+        value: /var/data/uploads
+      - key: WHATOMATE_CALLING__AUDIO_DIR
+        value: /var/data/audio
+      - key: WHATOMATE_CALLING__RECORDING_ENABLED
+        value: "false"
+      - key: WHATOMATE_WHATSAPP__WEBHOOK_VERIFY_TOKEN
+        generateValue: true
+      - key: WHATOMATE_WHATSAPP__API_VERSION
+        value: v24.0
+      - key: WHATOMATE_COOKIE__SECURE
+        value: "true"
+      - key: WHATOMATE_RATE_LIMIT__ENABLED
+        value: "true"
+      - key: WHATOMATE_RATE_LIMIT__TRUST_PROXY
+        value: "true"
+      - key: WHATOMATE_RATE_LIMIT__LOGIN_MAX_ATTEMPTS
+        value: "10"
+      - key: WHATOMATE_RATE_LIMIT__REGISTER_MAX_ATTEMPTS
+        value: "5"
+      - key: WHATOMATE_RATE_LIMIT__REFRESH_MAX_ATTEMPTS
+        value: "30"
+      - key: WHATOMATE_RATE_LIMIT__SSO_MAX_ATTEMPTS
+        value: "10"
+      - key: WHATOMATE_RATE_LIMIT__WINDOW_SECONDS
+        value: "60"
+      - key: WHATOMATE_RATE_LIMIT__API_MAX_REQUESTS
+        value: "300"
+      - key: WHATOMATE_RATE_LIMIT__API_WINDOW_SECONDS
+        value: "60"
+
+  - type: keyvalue
+    name: whatomate-cache
+    plan: 256mb
+    region: frankfurt
+    maxmemoryPolicy: noeviction
+    persistenceMode: journal-snapshot
+    ipAllowList: []
+
+databases:
+  - name: whatomate-db
+    databaseName: whatomate
+    user: whatomate
+    plan: 0.1c-256mb
+    region: frankfurt
+    postgresMajorVersion: "18"
+    diskSizeGB: 1
+    ipAllowList: []

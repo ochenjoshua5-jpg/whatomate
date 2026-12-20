@@ -15,6 +15,13 @@ public class ServerUrlValidatorTest {
     }
 
     @Test
+    public void addsHttpsForAPlainHostName() {
+        ServerUrlValidator.Result result = ServerUrlValidator.validate("messages.example.com");
+        assertTrue(result.valid);
+        assertEquals("https://messages.example.com", result.normalizedUrl);
+    }
+
+    @Test
     public void keepsSubpathAndCustomTlsPort() {
         ServerUrlValidator.Result result = ServerUrlValidator.validate("  HTTPS://Chat.Example.com:8443/wa/  ");
         assertTrue(result.valid);

@@ -10,6 +10,14 @@ Whatomate is a shared WhatsApp inbox for a small business. It helps a team:
 
 It uses the **official Meta WhatsApp Cloud API**. It does not connect through a QR code or an unofficial WhatsApp Web library.
 
+## Put it online for the Android app
+
+The simplest managed setup is the repository's Render Blueprint. It creates the app, PostgreSQL, Redis-compatible Key Value, HTTPS, health checks, generated secrets, and persistent media storage.
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/ochenjoshua5-jpg/whatomate)
+
+Render shows the current resources and price before approval. After the service is live, enter its bare `https://...onrender.com` address in the Android app. Read the [guided hosted deployment](docs/HOSTED_DEPLOYMENT.md) first.
+
 ## Try it with Docker
 
 You need Docker Desktop (or Docker Engine with Compose).
@@ -120,6 +128,7 @@ The **Android APK** GitHub Actions workflow produces a clearly qualified downloa
 - [Reference repository review](docs/REFERENCE_REPOS.md)
 - [License and commercial-use notes](docs/LICENSE_NOTES.md)
 - [Packaging options](docs/APP_PACKAGING.md)
+- [Guided hosted deployment](docs/HOSTED_DEPLOYMENT.md)
 - [Deployment guide](docs/DEPLOYMENT.md)
 - Existing technical docs: [`docs/content`](docs/content)
 

@@ -72,6 +72,7 @@ public final class MainActivity extends ComponentActivity {
     private static final String PREFS = "whatomate_mobile";
     private static final String PREF_SERVER_URL = "server_url";
     private static final String SOURCE_URL = "https://github.com/ochenjoshua5-jpg/whatomate";
+    private static final String DEPLOY_URL = "https://render.com/deploy?repo=https://github.com/ochenjoshua5-jpg/whatomate";
     private static final int FILE_CHOOSER_REQUEST = 4102;
     private static final int MAX_STATUS_RESPONSE_BYTES = 65_536;
 
@@ -208,6 +209,23 @@ public final class MainActivity extends ComponentActivity {
         TextView note = text(getString(R.string.https_note), 13, Color.DKGRAY);
         note.setGravity(Gravity.CENTER);
         card.addView(note, blockParams(16));
+
+        TextView noServer = text(getString(R.string.no_server_yet), 15, getColor(R.color.whatomate_text));
+        noServer.setTypeface(noServer.getTypeface(), android.graphics.Typeface.BOLD);
+        noServer.setGravity(Gravity.CENTER);
+        card.addView(noServer, blockParams(22));
+
+        Button deploy = new Button(this);
+        deploy.setText(R.string.deploy_online);
+        deploy.setAllCaps(false);
+        deploy.setBackgroundColor(Color.TRANSPARENT);
+        deploy.setTextColor(getColor(R.color.whatomate_green_dark));
+        deploy.setOnClickListener(view -> openExternal(Uri.parse(DEPLOY_URL)));
+        card.addView(deploy, blockParams(4));
+
+        TextView hostingNote = text(getString(R.string.hosting_note), 12, Color.DKGRAY);
+        hostingNote.setGravity(Gravity.CENTER);
+        card.addView(hostingNote, blockParams(0));
 
         Button source = new Button(this);
         source.setText(R.string.source_code);

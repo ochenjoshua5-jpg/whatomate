@@ -8,6 +8,9 @@
     <string name="connect_action">Connect securely</string>
     <string name="checking_server">Checking this address…</string>
     <string name="https_note">Only a trusted HTTPS address is accepted. Your sign-in cookie stays with that server.</string>
+    <string name="no_server_yet">No web address yet?</string>
+    <string name="deploy_online">Set up Whatomate online</string>
+    <string name="hosting_note">Opens managed hosting in your browser. Review any charge before you approve it.</string>
     <string name="source_code">Source code and licence</string>
     <string name="about_source">About and source code</string>
     <string name="about_message">Whatomate %1$s\nSource commit: %2$s\nLicensed under GNU AGPL-3.0.</string>
