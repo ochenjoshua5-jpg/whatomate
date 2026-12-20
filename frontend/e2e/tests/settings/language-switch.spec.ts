@@ -103,9 +103,11 @@ test.describe('Language Switching', () => {
       const userMenuButton = page.locator('aside').getByRole('button').filter({ hasText: /@/ }).first()
       await userMenuButton.click()
 
-      // The language switcher is a native select inside the open user menu
+      // The language switcher lazily loads the locale chunk. Wait until that
+      // async update is persisted before navigating away from the menu.
       const popoverContent = page.locator('aside [popover]:popover-open')
       await popoverContent.locator('select').selectOption('es')
+      await expect.poll(() => page.evaluate(() => localStorage.getItem('locale'))).toBe('es')
 
       // Close user menu by pressing Escape
       await page.keyboard.press('Escape')
@@ -126,10 +128,13 @@ test.describe('Language Switching', () => {
       const languageSelect = page.locator('main select:has(option[value="es"])')
       await languageSelect.selectOption('es')
 
-      // Sidebar nav items should be in Spanish
+      // The five default business jobs should be translated without exposing
+      // the Advanced navigation that is hidden by default.
       const sidebar = page.locator('aside')
-      await expect(sidebar.getByText('Panel')).toBeVisible() // Dashboard -> Panel
-      await expect(sidebar.getByText('Configuración')).toBeVisible() // Settings -> Configuración
+      for (const label of ['Chats', 'Clientes', 'Enviar mensajes', 'Automatizaciones', 'Resultados']) {
+        await expect(sidebar.getByText(label, { exact: true })).toBeVisible()
+      }
+      await expect(sidebar.getByText('Configuración', { exact: true })).toHaveCount(0)
     })
   })
 })

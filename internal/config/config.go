@@ -329,15 +329,11 @@ func setDefaults(cfg *Config) {
 	if cfg.Storage.LocalPath == "" {
 		cfg.Storage.LocalPath = "./uploads"
 	}
-	// Default admin credentials (only used during initial setup)
-	if cfg.DefaultAdmin.Email == "" {
-		cfg.DefaultAdmin.Email = "admin@admin.com"
-	}
-	if cfg.DefaultAdmin.Password == "" {
-		cfg.DefaultAdmin.Password = "admin"
-	}
-	if cfg.DefaultAdmin.FullName == "" {
-		cfg.DefaultAdmin.FullName = "Admin"
+	// A default admin is never created implicitly. Operators that need legacy
+	// unattended bootstrap must set both email and a strong password explicitly;
+	// normal installations use the one-time in-app setup flow.
+	if cfg.DefaultAdmin.Email != "" && cfg.DefaultAdmin.FullName == "" {
+		cfg.DefaultAdmin.FullName = "Administrator"
 	}
 	// Cookie defaults
 	if cfg.App.Environment == "production" {

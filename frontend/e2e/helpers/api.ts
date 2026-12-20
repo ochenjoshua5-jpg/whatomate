@@ -78,7 +78,7 @@ export class ApiHelper {
   }
 
   async loginAsAdmin(): Promise<void> {
-    await this.login('admin@test.com', 'password')
+    await this.login('admin@test.com', 'test-password-123')
   }
 
   // Register a user into an existing organization

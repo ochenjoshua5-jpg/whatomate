@@ -303,10 +303,25 @@ func CreateIndexes(db *gorm.DB) error {
 // CreateDefaultAdmin creates a default admin user if no users exist
 // This should only be called once during initial setup
 func CreateDefaultAdmin(db *gorm.DB, cfg *config.DefaultAdminConfig) error {
-	// Check if admin already exists (using email from config)
-	var existingAdmin models.User
-	if err := db.Where("email = ?", cfg.Email).First(&existingAdmin).Error; err == nil {
-		// Admin already exists, skip
+	// Empty values mean the in-app first-run setup owns bootstrap. Never fall
+	// back to a known credential.
+	if cfg == nil || (cfg.Email == "" && cfg.Password == "") {
+		return nil
+	}
+	if cfg.Email == "" || cfg.Password == "" {
+		return fmt.Errorf("default_admin.email and default_admin.password must both be set")
+	}
+	if len(cfg.Password) < 12 {
+		return fmt.Errorf("default_admin.password must be at least 12 characters")
+	}
+
+	// Bootstrap is allowed only while no user exists. This prevents a later
+	// config change from silently adding a super admin to a live installation.
+	var userCount int64
+	if err := db.Unscoped().Model(&models.User{}).Count(&userCount).Error; err != nil {
+		return fmt.Errorf("failed to check existing users: %w", err)
+	}
+	if userCount > 0 {
 		return nil
 	}
 

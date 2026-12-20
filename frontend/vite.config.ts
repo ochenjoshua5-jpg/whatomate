@@ -44,7 +44,8 @@ export default defineConfig({
   },
   server: {
     port: 3000,
-    allowedHosts: [],
+    // Agent/live-preview hosts are dynamic; API calls still use the same-origin proxy.
+    allowedHosts: true,
     proxy: {
       '/api': {
         target: 'http://localhost:8080',

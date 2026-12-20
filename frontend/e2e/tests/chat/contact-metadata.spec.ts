@@ -114,10 +114,11 @@ test.describe('Contact Metadata Panel', () => {
     // "Interests" section header
     await expect(page.getByText('Interests')).toBeVisible()
 
-    // Badges for each interest
-    await expect(page.getByText('fitness')).toBeVisible()
-    await expect(page.getByText('tech')).toBeVisible()
-    await expect(page.getByText('travel')).toBeVisible()
+    // Scope badge text to the panel so labels elsewhere in the shell do not match.
+    const panel = page.getByTestId('contact-info')
+    await expect(panel.getByText('fitness', { exact: true })).toBeVisible()
+    await expect(panel.getByText('tech', { exact: true })).toBeVisible()
+    await expect(panel.getByText('travel', { exact: true })).toBeVisible()
   })
 
   test('should display boolean metadata as Yes/No badges', async ({ page }) => {

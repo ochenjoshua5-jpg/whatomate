@@ -87,7 +87,7 @@ test.describe('Organization Switching (Super Admin)', () => {
     // Login as regular agent
     await page.goto('/login')
     await page.locator('input[type="email"]').fill('agent@test.com')
-    await page.locator('input[type="password"]').fill('password')
+    await page.locator('input[type="password"]').fill('test-password-123')
     await page.locator('button[type="submit"]').click()
     await page.waitForURL((url) => !url.pathname.includes('/login'), { timeout: 10000 })
 

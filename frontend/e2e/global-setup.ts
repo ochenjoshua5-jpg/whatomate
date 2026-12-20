@@ -37,7 +37,7 @@ async function globalSetup() {
   // This user has IsSuperAdmin=true and can create users in any org
   const defaultAdmin = {
     email: 'admin@admin.com',
-    password: 'admin',
+    password: 'admin-password-123',
   }
 
   let csrfToken: string | null = null
@@ -82,9 +82,9 @@ async function globalSetup() {
 
   // Step 3: Create test users in the default organization
   const usersToCreate: CreateUser[] = [
-    { email: 'admin@test.com', password: 'password', full_name: 'Test Admin', role_name: 'admin' },
-    { email: 'manager@test.com', password: 'password', full_name: 'Test Manager', role_name: 'manager' },
-    { email: 'agent@test.com', password: 'password', full_name: 'Test Agent', role_name: 'agent' },
+    { email: 'admin@test.com', password: 'test-password-123', full_name: 'Test Admin', role_name: 'admin' },
+    { email: 'manager@test.com', password: 'test-password-123', full_name: 'Test Manager', role_name: 'manager' },
+    { email: 'agent@test.com', password: 'test-password-123', full_name: 'Test Agent', role_name: 'agent' },
   ]
 
   // Get existing users to check for duplicates

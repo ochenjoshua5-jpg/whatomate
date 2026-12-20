@@ -6,8 +6,9 @@ import { useAuthStore } from '@/stores/auth'
 import { useContactsStore } from '@/stores/contacts'
 import { usersService, chatbotService } from '@/services/api'
 import Modal from '@/components/oat/Modal.vue'
-import { LogOut, User } from '@/lib/icons'
+import { LogOut, User, Settings2 } from '@/lib/icons'
 import { toast } from '@/lib/toast'
+import { useAdvancedMode } from '@/composables/useAdvancedMode'
 import { getInitials } from '@/lib/utils'
 import ThemeSwitcher from './ThemeSwitcher.vue'
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
@@ -20,6 +21,7 @@ const emit = defineEmits<{
 
 const authStore = useAuthStore()
 const contactsStore = useContactsStore()
+const { advancedMode, setAdvancedMode } = useAdvancedMode()
 const menuId = useId()
 const menu = ref<HTMLElement | null>(null)
 const isUpdatingAvailability = ref(false)
@@ -192,6 +194,26 @@ const closeMenu = () => menu.value?.hidePopover()
       <RouterLink to="/profile" role="menuitem" class="unstyled" @click="closeMenu">
         <User :size="14" aria-hidden="true" />
         <span>{{ $t('userMenu.profile') }}</span>
+      </RouterLink>
+      <div class="hstack justify-between gap-4 p-4">
+        <span class="hstack gap-2">
+          <Settings2 :size="16" aria-hidden="true" />
+          <span>
+            <strong class="block">{{ $t('userMenu.advancedMode') }}</strong>
+            <small class="text-light">{{ $t('userMenu.advancedModeHint') }}</small>
+          </span>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          :checked="advancedMode"
+          :aria-label="$t('userMenu.advancedMode')"
+          @change="setAdvancedMode(($event.target as HTMLInputElement).checked)"
+        />
+      </div>
+      <RouterLink v-if="advancedMode" to="/settings" role="menuitem" class="unstyled" @click="closeMenu">
+        <Settings2 :size="14" aria-hidden="true" />
+        <span>{{ $t('nav.advancedSettings') }}</span>
       </RouterLink>
       <hr>
       <div class="vstack gap-2 p-4">

@@ -206,7 +206,7 @@ func TestCreateDefaultAdmin_Idempotent(t *testing.T) {
 
 	cfg := &config.DefaultAdminConfig{
 		Email:    "idempotent-admin@example.com",
-		Password: "pass123",
+		Password: "strong-pass-123",
 		FullName: "Idempotent Admin",
 	}
 
@@ -232,7 +232,7 @@ func TestCreateDefaultAdmin_UsesExistingOrg(t *testing.T) {
 
 	cfg := &config.DefaultAdminConfig{
 		Email:    "admin-existing-org@example.com",
-		Password: "password",
+		Password: "strong-password-123",
 		FullName: "Admin",
 	}
 

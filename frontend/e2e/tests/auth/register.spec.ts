@@ -9,7 +9,7 @@ async function createOrgForRegister(api: ApiHelper, label: string): Promise<stri
     await api.login(SUPER_ADMIN.email, SUPER_ADMIN.password)
   } catch {
     try {
-      await api.login('admin@test.com', 'password')
+      await api.login('admin@test.com', 'test-password-123')
     } catch {
       return null
     }

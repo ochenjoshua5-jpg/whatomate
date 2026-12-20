@@ -10,17 +10,17 @@ export interface TestUser {
 export const TEST_USERS = {
   admin: {
     email: 'admin@test.com',
-    password: 'password',
+    password: 'test-password-123',
     role: 'admin' as const,
   },
   manager: {
     email: 'manager@test.com',
-    password: 'password',
+    password: 'test-password-123',
     role: 'manager' as const,
   },
   agent: {
     email: 'agent@test.com',
-    password: 'password',
+    password: 'test-password-123',
     role: 'agent' as const,
   },
 }

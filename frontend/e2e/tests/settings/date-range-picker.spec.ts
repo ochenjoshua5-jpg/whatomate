@@ -32,7 +32,7 @@ test.describe('DateRangePicker — re-open after Apply', () => {
   })
 
   test('date inputs show the previously applied range', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/advanced/dashboard')
     await page.waitForLoadState('networkidle')
 
     // Confirm the seeded localStorage actually got read by the SPA. If not,

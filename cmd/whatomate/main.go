@@ -125,6 +125,12 @@ func runServer(args []string) {
 	if cfg.JWT.Secret == "" {
 		lo.Warn("JWT secret is empty, using a random secret (tokens will not persist across restarts)")
 	}
+	if cfg.App.Environment == "production" && len(cfg.App.EncryptionKey) < 32 {
+		lo.Fatal("app.encryption_key must be at least 32 characters in production")
+	}
+	if cfg.App.Environment == "production" && !cfg.RateLimit.Enabled {
+		lo.Fatal("rate_limit.enabled must be true in production")
+	}
 
 	// Warn if debug mode is on in production
 	if cfg.App.Environment == "production" && cfg.App.Debug {
@@ -452,6 +458,10 @@ func setupRoutes(g *fastglue.Fastglue, app *handlers.App, lo logf.Logger, basePa
 
 	g.GET("/api/embedded-signup/config", app.GetEmbeddedSignupConfig)
 
+	// One-time owner setup. Status reveals only whether any user exists; the
+	// create endpoint is transaction-locked and permanently closes after use.
+	g.GET("/api/setup/status", app.SetupStatus)
+
 	// Auth routes (public, optionally rate-limited)
 	if cfg.RateLimit.Enabled {
 		window := time.Duration(cfg.RateLimit.WindowSeconds) * time.Second
@@ -462,6 +472,9 @@ func setupRoutes(g *fastglue.Fastglue, app *handlers.App, lo logf.Logger, basePa
 			"sso_max", cfg.RateLimit.SSOMaxAttempts,
 			"window_seconds", cfg.RateLimit.WindowSeconds)
 
+		g.POST("/api/setup", withRateLimit(app.CompleteSetup, middleware.RateLimitOpts{
+			Redis: rdb, Log: lo, Max: cfg.RateLimit.RegisterMaxAttempts, Window: window, KeyPrefix: "first_setup", TrustProxy: cfg.RateLimit.TrustProxy,
+		}))
 		g.POST("/api/auth/login", withRateLimit(app.Login, middleware.RateLimitOpts{
 			Redis: rdb, Log: lo, Max: cfg.RateLimit.LoginMaxAttempts, Window: window, KeyPrefix: "login", TrustProxy: cfg.RateLimit.TrustProxy,
 		}))
@@ -472,6 +485,7 @@ func setupRoutes(g *fastglue.Fastglue, app *handlers.App, lo logf.Logger, basePa
 			Redis: rdb, Log: lo, Max: cfg.RateLimit.RefreshMaxAttempts, Window: window, KeyPrefix: "refresh", TrustProxy: cfg.RateLimit.TrustProxy,
 		}))
 	} else {
+		g.POST("/api/setup", app.CompleteSetup)
 		g.POST("/api/auth/login", app.Login)
 		g.POST("/api/auth/register", app.Register)
 		g.POST("/api/auth/refresh", app.RefreshToken)
@@ -511,7 +525,7 @@ func setupRoutes(g *fastglue.Fastglue, app *handlers.App, lo logf.Logger, basePa
 		}
 		path := string(r.RequestCtx.Path())
 		// Skip auth for public routes
-		if path == "/health" || path == "/ready" ||
+		if path == "/health" || path == "/ready" || path == "/api/setup/status" || path == "/api/setup" ||
 			path == "/api/auth/login" || path == "/api/auth/register" || path == "/api/auth/refresh" ||
 			path == "/api/auth/logout" || path == "/api/webhook" || path == "/ws" {
 			return r

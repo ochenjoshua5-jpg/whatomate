@@ -259,7 +259,12 @@
     "secondaryNavigation": "Secondary navigation",
     "dashboard": "Dashboard",
     "chat": "Chat",
+    "chats": "Chats",
     "contacts": "Contacts",
+    "customers": "Customers",
+    "sendMessages": "Send messages",
+    "automations": "Automations",
+    "results": "Results",
     "analytics": "Analytics",
     "settings": "Settings",
     "help": "Help",
@@ -304,7 +309,13 @@
     "settingsMessaging": "Messaging",
     "settingsIntegrations": "Integrations",
     "settingsSecurity": "Security",
-    "settingsMenu": "Settings sections"
+    "settingsMenu": "Settings sections",
+    "advancedReporting": "Advanced reports",
+    "advancedMessaging": "Advanced messaging",
+    "advancedCalling": "Advanced calling",
+    "advancedSettings": "Advanced settings",
+    "customDashboard": "Custom dashboard",
+    "automationBuilder": "Automation builder"
   },
   "userMenu": {
     "colorTheme": "Color theme",
@@ -327,7 +338,9 @@
     "awayWarningDesc": "You have {count} active transfer(s) assigned to you. Setting your status to \"Away\" will return them to the queue for other agents to pick up.",
     "goAway": "Go away",
     "userMenu": "User menu",
-    "toggleAvailability": "Toggle availability status"
+    "toggleAvailability": "Toggle availability status",
+    "advancedMode": "Advanced tools",
+    "advancedModeHint": "Show technical controls"
   },
   "chat": {
     "lastActive": "Last active {time}",
@@ -487,8 +500,8 @@
     "filter_none": "Unassigned"
   },
   "contacts": {
-    "title": "Contacts",
-    "subtitle": "Everyone who has messaged or been messaged by your business",
+    "title": "Customers",
+    "subtitle": "People who message your business or receive your messages",
     "newContact": "New contact",
     "editContact": "Edit contact",
     "deleteContact": "Delete contact",

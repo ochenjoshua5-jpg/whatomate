@@ -139,8 +139,11 @@ udp_port_max = 10100          # WebRTC UDP port range end
 # secret = "your-coturn-static-auth-secret"
 # credential_ttl = 86400
 
-# Default admin credentials (only used during initial setup when no users exist)
-[default_admin]
-email = "admin@admin.com"
-password = "admin"
-full_name = "Admin"
+# Normal installations leave this section unset and create the owner through
+# the one-time setup screen. For unattended legacy bootstrap only, set both
+# values explicitly and use a unique password of at least 12 characters.
+# Never commit real credentials.
+# [default_admin]
+# email = "owner@example.com"
+# password = "replace-with-a-unique-long-password"
+# full_name = "Business owner"

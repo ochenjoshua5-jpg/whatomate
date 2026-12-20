@@ -15,7 +15,7 @@ import type { Page } from '@playwright/test'
 
 export const SUPER_ADMIN = {
   email: 'admin@admin.com',
-  password: 'admin',
+  password: 'admin-password-123',
 } as const
 
 export interface Credentials {

@@ -65,7 +65,11 @@ export class TablePage extends BasePage {
     const dropdownTrigger = row.locator('button[aria-haspopup="menu"]')
     if (await dropdownTrigger.count() > 0) {
       await dropdownTrigger.click()
-      await this.page.locator('[role="menuitem"]').filter({ hasText: action }).click()
+      // Every table row owns a hidden popover. Scope to the one that is open
+      // instead of accidentally waiting on the first hidden "Edit" item.
+      const openMenu = this.page.locator('[data-row-menu]:popover-open')
+      await expect(openMenu).toBeVisible()
+      await openMenu.getByRole('menuitem', { name: new RegExp(action, 'i') }).click()
       return
     }
 
