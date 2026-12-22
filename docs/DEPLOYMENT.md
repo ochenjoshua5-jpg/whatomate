@@ -1,5 +1,7 @@
 # Production deployment guide
 
+For a zero-dollar hosted pilot, start with [Run Whatomate online for $0/month](HOSTED_DEPLOYMENT.md) and `northflank-template.json`. For an explicitly approved paid managed upgrade, see [Render deployment](RENDER_DEPLOYMENT.md). Continue here for provider-neutral production controls and the self-managed Docker route.
+
 ## 1. Choose an address
 
 Use a dedicated HTTPS origin such as `https://chat.example.com`. Whatomate’s `server.public_url` accepts an origin only; put any path prefix in `server.base_path`.

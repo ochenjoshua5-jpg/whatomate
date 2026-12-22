@@ -1,0 +1,170 @@
+name: Deployment Contract Smoke Test
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "render.yaml"
+      - "northflank-template.json"
+      - "scripts/verify-hosted-deployment.sh"
+      - "docker/Dockerfile"
+      - "config.example.toml"
+      - "cmd/**"
+      - "internal/**"
+      - "frontend/**"
+      - ".github/workflows/deployment-smoke.yml"
+  push:
+    branches: [main]
+    paths:
+      - "render.yaml"
+      - "northflank-template.json"
+      - "scripts/verify-hosted-deployment.sh"
+      - "docker/Dockerfile"
+      - "config.example.toml"
+      - "cmd/**"
+      - "internal/**"
+      - "frontend/**"
+      - ".github/workflows/deployment-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deployment-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hosted-container:
+    name: Build and start hosted container
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out source
+        # actions/checkout v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Validate zero-dollar hosting contract
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          blueprint = json.loads(Path("northflank-template.json").read_text())
+          assert blueprint["apiVersion"] == "v1.2"
+          steps = blueprint["spec"]["spec"]["steps"][1]["spec"]["steps"]
+          assert [step["kind"] for step in steps] == [
+              "Addon", "DeploymentService", "CombinedService", "Volume", "Volume", "SecretGroup",
+              "Workflow", "Action", "Condition"
+          ]
+          assert sum(step["kind"] in {"DeploymentService", "CombinedService"} for step in steps) == 2
+          database, cache, app = (steps[index]["spec"] for index in range(3))
+          assert database["type"] == "postgresql" and database["billing"]["replicas"] == 1
+          assert cache["billing"]["deploymentPlan"] == "nf-compute-10"
+          assert app["billing"]["deploymentPlan"] == "nf-compute-20"
+          assert any(check.get("path") == "/ready" for check in app["healthChecks"])
+          aliases = steps[5]["spec"]["addonDependencies"][0]["keys"][0]["aliases"]
+          assert aliases == ["WHATOMATE_DATABASE__URL"]
+          assert database["backupSchedules"][0]["retentionTime"] == 7
+          assert all(step["spec"]["backupSchedules"][0]["retentionTime"] == 7 for step in steps[3:5])
+          print("Northflank zero-dollar contract validated")
+          PY
+          bash -n scripts/verify-hosted-deployment.sh
+
+      - name: Parse paid deployment Blueprint
+        run: |
+          docker build --target frontend-builder --file docker/Dockerfile --tag whatomate-frontend:smoke .
+          docker run --rm --volume "$PWD/render.yaml:/tmp/render.yaml:ro" \
+            whatomate-frontend:smoke node -e \
+            "const fs=require('fs'); const yaml=require('js-yaml'); const b=yaml.load(fs.readFileSync('/tmp/render.yaml','utf8')); if (b.services.length !== 2 || b.databases.length !== 1) throw new Error('Unexpected Render resources');"
+
+      - name: Build production Docker image
+        run: docker build --file docker/Dockerfile --tag whatomate:smoke .
+
+      - name: Start private PostgreSQL and Redis
+        run: |
+          docker network create whatomate-smoke
+          docker run --detach --name whatomate-postgres --network whatomate-smoke \
+            --env POSTGRES_USER=whatomate \
+            --env POSTGRES_PASSWORD=smoke-database-password \
+            --env POSTGRES_DB=whatomate \
+            postgres:17-alpine
+          docker run --detach --name whatomate-redis --network whatomate-smoke \
+            --memory 256m --memory-swap 256m \
+            --volume whatomate-smoke-cache:/data \
+            redis:7-alpine redis-server --appendonly yes --appendfsync everysec --maxmemory 192mb --maxmemory-policy noeviction
+          for attempt in $(seq 1 30); do
+            if docker exec whatomate-postgres pg_isready -U whatomate -d whatomate >/dev/null 2>&1 \
+              && docker exec whatomate-redis redis-cli ping | grep -q PONG; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "PostgreSQL or Redis did not become ready" >&2
+          exit 1
+
+      - name: Start Whatomate at the free Sandbox limit
+        run: |
+          docker run --detach --name whatomate-app --network whatomate-smoke -p 8080:8080 \
+            --memory 512m --memory-swap 512m --cpus 0.2 \
+            --volume whatomate-smoke-media:/var/data \
+            --env WHATOMATE_APP__ENVIRONMENT=production \
+            --env WHATOMATE_APP__DEBUG=false \
+            --env WHATOMATE_APP__ENCRYPTION_KEY=smoke-encryption-key-at-least-32-characters \
+            --env WHATOMATE_SERVER__PUBLIC_URL=https://whatomate.example.test \
+            --env WHATOMATE_SERVER__ALLOWED_ORIGINS=https://whatomate.example.test \
+            --env 'WHATOMATE_DATABASE__URL=postgresql://whatomate:smoke-database-password@whatomate-postgres:5432/whatomate?sslmode=disable' \
+            --env WHATOMATE_REDIS__URL=redis://whatomate-redis:6379/0 \
+            --env WHATOMATE_JWT__SECRET=smoke-jwt-secret-at-least-32-characters \
+            --env WHATOMATE_WHATSAPP__WEBHOOK_VERIFY_TOKEN=smoke-webhook-token \
+            --env WHATOMATE_RATE_LIMIT__ENABLED=true \
+            --env WHATOMATE_STORAGE__LOCAL_PATH=/var/data/uploads \
+            --env WHATOMATE_CALLING__AUDIO_DIR=/var/data/audio \
+            whatomate:smoke
+
+      - name: Verify readiness and first-run API
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8080/ready > /tmp/ready.json; then
+              break
+            fi
+            if ! docker inspect --format '{{.State.Running}}' whatomate-app | grep -q true; then
+              docker logs whatomate-app
+              exit 1
+            fi
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:8080/ready | tee /tmp/ready.json
+          curl --fail --silent http://127.0.0.1:8080/api/setup/status | tee /tmp/setup-status.json
+          grep -q '"status":"success"' /tmp/ready.json
+          grep -q '"setup_required":true' /tmp/setup-status.json
+          test "$(docker inspect --format '{{.HostConfig.Memory}}' whatomate-app)" -eq 536870912
+          test "$(docker inspect --format '{{.HostConfig.NanoCpus}}' whatomate-app)" -eq 200000000
+          docker stats --no-stream whatomate-app whatomate-redis
+
+      - name: Verify restart and persistent media and Redis
+        run: |
+          docker exec whatomate-app sh -c 'mkdir -p /var/data/uploads && printf persistent > /var/data/uploads/smoke-marker'
+          docker exec whatomate-redis redis-cli SET whatomate-smoke persistent | grep -q OK
+          docker exec whatomate-redis redis-cli SAVE | grep -q OK
+          docker restart whatomate-redis whatomate-app
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8080/ready | grep -q '"status":"success"'; then
+              break
+            fi
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:8080/ready | grep -q '"status":"success"'
+          docker exec whatomate-app grep -q persistent /var/data/uploads/smoke-marker
+          test "$(docker exec whatomate-redis redis-cli GET whatomate-smoke)" = persistent
+
+      - name: Show container logs on failure
+        if: failure()
+        run: docker logs whatomate-app 2>&1 || true
+
+      - name: Stop smoke-test containers
+        if: always()
+        run: |
+          docker rm --force whatomate-app whatomate-postgres whatomate-redis 2>/dev/null || true
+          docker volume rm whatomate-smoke-media whatomate-smoke-cache 2>/dev/null || true
+          docker network rm whatomate-smoke 2>/dev/null || true

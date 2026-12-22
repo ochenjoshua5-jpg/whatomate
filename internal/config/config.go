@@ -127,6 +127,7 @@ type ServerConfig struct {
 }
 
 type DatabaseConfig struct {
+	URL             string `koanf:"url"` // Optional PostgreSQL URL; takes precedence over individual fields.
 	Host            string `koanf:"host"`
 	Port            int    `koanf:"port"`
 	User            string `koanf:"user"`
@@ -139,6 +140,7 @@ type DatabaseConfig struct {
 }
 
 type RedisConfig struct {
+	URL      string `koanf:"url"` // Optional redis:// or rediss:// URL; takes precedence over individual fields.
 	Host     string `koanf:"host"`
 	Port     int    `koanf:"port"`
 	Username string `koanf:"username"`
@@ -230,6 +232,9 @@ func Load(configPath string) (*Config, error) {
 	if err := k.Unmarshal("", &cfg); err != nil {
 		return nil, err
 	}
+	if err := validateConnectionURLs(&cfg); err != nil {
+		return nil, err
+	}
 
 	// Set defaults
 	setDefaults(&cfg)
@@ -247,6 +252,27 @@ func Load(configPath string) (*Config, error) {
 	cfg.Server.OutboundAllow = allow
 
 	return &cfg, nil
+}
+
+// validateConnectionURLs fails early without including credentials in errors.
+// URL forms make managed hosting safer because generated passwords do not need
+// to be split or copied into separate configuration fields.
+func validateConnectionURLs(cfg *Config) error {
+	if raw := strings.TrimSpace(cfg.Database.URL); raw != "" {
+		u, err := url.Parse(raw)
+		if err != nil || (u.Scheme != "postgres" && u.Scheme != "postgresql") || u.Host == "" || strings.Trim(u.Path, "/") == "" {
+			return fmt.Errorf("database.url must be a valid postgres:// or postgresql:// connection URL")
+		}
+		cfg.Database.URL = raw
+	}
+	if raw := strings.TrimSpace(cfg.Redis.URL); raw != "" {
+		u, err := url.Parse(raw)
+		if err != nil || (u.Scheme != "redis" && u.Scheme != "rediss") || u.Host == "" {
+			return fmt.Errorf("redis.url must be a valid redis:// or rediss:// connection URL")
+		}
+		cfg.Redis.URL = raw
+	}
+	return nil
 }
 
 // normalizePublicURL checks server.public_url is a bare http(s) origin

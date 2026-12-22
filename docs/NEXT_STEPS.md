@@ -33,3 +33,5 @@
 - Complete manual WCAG AA keyboard, screen-reader, contrast, 200%/400% zoom and reduced-motion checks.
 - Capture before/after screenshots against representative data.
 - Test root and subpath PWA installation on Chrome Android, Safari iOS, Edge and desktop Safari.
+- Test the Android APK against a real HTTPS Whatomate deployment on API 26 and current Android: setup/login, WebSocket reconnect, uploads/downloads, back navigation, expiry/re-login, rotation, keyboard, and server reset.
+- Provision and back up the Android release-signing key before calling any APK production-final; keep debug/evaluation artifacts explicitly qualified.

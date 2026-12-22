@@ -10,6 +10,14 @@ Whatomate is a shared WhatsApp inbox for a small business. It helps a team:
 
 It uses the **official Meta WhatsApp Cloud API**. It does not connect through a QR code or an unofficial WhatsApp Web library.
 
+## Put it online for the Android app — $0/month
+
+The repository's Northflank template creates the real Docker app, PostgreSQL, persistent Redis, HTTPS, generated secrets, health checks, backups, and durable media inside the always-on **Developer Sandbox — Free** allowance.
+
+Start with the [zero-dollar hosted deployment guide](docs/HOSTED_DEPLOYMENT.md) and review `northflank-template.json` before applying it. Keep the exact small resource plans and one replica defined by the template. After verification passes, enter the bare `https://...code.run` origin in Android.
+
+The connected Vercel and Supabase accounts are not changed: splitting Whatomate across request-only functions would break its workers and WebSockets. An optional paid Render upgrade remains documented separately.
+
 ## Try it with Docker
 
 You need Docker Desktop (or Docker Engine with Compose).
@@ -106,14 +114,23 @@ go run ./cmd/whatomate server -migrate
 
 The public API remains compatible with existing inbox, template, campaign, chatbot, analytics, role, tenancy, calling, and integration clients. New simple screens compose those APIs rather than replacing them.
 
+## Android APK
+
+A minimal HTTPS-only Android wrapper is available in [`mobile/android`](mobile/android). It loads a verified Whatomate deployment directly so cookies, `/api`, and `/ws` stay on the same origin. It has no JavaScript bridge and stores no service secrets.
+
+The **Android APK** GitHub Actions workflow produces a clearly qualified downloadable artifact. Without operator-supplied release-signing secrets it is an installable evaluation debug build, not a production final release. See [App packaging](docs/APP_PACKAGING.md) for security, build, checksum, and signing details.
+
 ## Documentation
 
+- [Android owner journey audit](docs/OWNER_JOURNEY_AUDIT.md)
 - [Redesign audit](docs/REDESIGN_AUDIT.md)
 - [Business audit](docs/BUSINESS_AUDIT.md)
 - [Implementation plan](docs/REDESIGN_PLAN.md)
 - [Reference repository review](docs/REFERENCE_REPOS.md)
 - [License and commercial-use notes](docs/LICENSE_NOTES.md)
 - [Packaging options](docs/APP_PACKAGING.md)
+- [Zero-dollar hosted deployment](docs/HOSTED_DEPLOYMENT.md)
+- [Paid Render upgrade](docs/RENDER_DEPLOYMENT.md)
 - [Deployment guide](docs/DEPLOYMENT.md)
 - Existing technical docs: [`docs/content`](docs/content)
 

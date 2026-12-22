@@ -1,0 +1,424 @@
+{
+  "$schema": "https://api.northflank.com/v1/schemas/template",
+  "apiVersion": "v1.2",
+  "arguments": {
+    "GIT_BRANCH": "arena/da4c7df0-whatomate"
+  },
+  "spec": {
+    "kind": "Workflow",
+    "spec": {
+      "type": "sequential",
+      "steps": [
+        {
+          "kind": "Project",
+          "ref": "project",
+          "spec": {
+            "name": "Whatomate",
+            "description": "Always-on zero-dollar Whatomate sandbox",
+            "region": "europe-west-frankfurt",
+            "color": "#25D366",
+            "networking": {
+              "allowedIngressProjects": []
+            }
+          }
+        },
+        {
+          "kind": "Workflow",
+          "spec": {
+            "type": "sequential",
+            "context": {
+              "projectId": "${refs.project.id}"
+            },
+            "steps": [
+              {
+                "kind": "Addon",
+                "ref": "database",
+                "spec": {
+                  "name": "database",
+                  "description": "Private Whatomate PostgreSQL database",
+                  "type": "postgresql",
+                  "version": "17-latest",
+                  "tlsEnabled": false,
+                  "externalAccessEnabled": false,
+                  "billing": {
+                    "deploymentPlan": "nf-compute-20",
+                    "storageClass": "nvme",
+                    "storage": 4096,
+                    "replicas": 1
+                  },
+                  "customCredentials": {
+                    "dbName": "whatomate"
+                  },
+                  "backupSchedules": [
+                    {
+                      "scheduling": {
+                        "interval": "daily",
+                        "minute": [
+                          0
+                        ],
+                        "hour": [
+                          2
+                        ]
+                      },
+                      "backupType": "dump",
+                      "compressionType": "gz",
+                      "retentionTime": 7
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "DeploymentService",
+                "ref": "cache",
+                "spec": {
+                  "name": "cache",
+                  "description": "Private persistent Redis queue and live-update bus",
+                  "billing": {
+                    "deploymentPlan": "nf-compute-10"
+                  },
+                  "deployment": {
+                    "instances": 1,
+                    "docker": {
+                      "configType": "customCommand",
+                      "customCommand": "redis-server --appendonly yes --appendfsync everysec --maxmemory 192mb --maxmemory-policy noeviction"
+                    },
+                    "external": {
+                      "imagePath": "redis:7-alpine"
+                    },
+                    "storage": {
+                      "ephemeralStorage": {
+                        "storageSize": 1024
+                      },
+                      "shmSize": 64
+                    },
+                    "gracePeriodSeconds": 60
+                  },
+                  "ports": [
+                    {
+                      "name": "redis",
+                      "internalPort": 6379,
+                      "protocol": "TCP",
+                      "public": false
+                    }
+                  ],
+                  "healthChecks": [
+                    {
+                      "protocol": "TCP",
+                      "type": "readinessProbe",
+                      "port": 6379,
+                      "initialDelaySeconds": 5,
+                      "periodSeconds": 10,
+                      "timeoutSeconds": 3,
+                      "failureThreshold": 6,
+                      "successThreshold": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "CombinedService",
+                "ref": "app",
+                "spec": {
+                  "name": "whatomate",
+                  "description": "Whatomate web app, API, WebSockets, migrations, and embedded worker",
+                  "billing": {
+                    "buildPlan": "nf-compute-400-16",
+                    "deploymentPlan": "nf-compute-20"
+                  },
+                  "deployment": {
+                    "instances": 1,
+                    "docker": {
+                      "configType": "default"
+                    },
+                    "storage": {
+                      "ephemeralStorage": {
+                        "storageSize": 1024
+                      },
+                      "shmSize": 64
+                    },
+                    "gracePeriodSeconds": 120
+                  },
+                  "ports": [
+                    {
+                      "name": "web",
+                      "internalPort": 8080,
+                      "protocol": "HTTP",
+                      "public": true,
+                      "domains": [],
+                      "security": {
+                        "policies": [],
+                        "credentials": []
+                      },
+                      "disableNfDomain": false
+                    }
+                  ],
+                  "buildSource": "git",
+                  "vcsData": {
+                    "projectType": "github",
+                    "accountLogin": "ochenjoshua5-jpg",
+                    "projectUrl": "https://github.com/ochenjoshua5-jpg/whatomate",
+                    "projectBranch": "${args.GIT_BRANCH}"
+                  },
+                  "buildSettings": {
+                    "dockerfile": {
+                      "buildEngine": "kaniko",
+                      "useCache": true,
+                      "dockerWorkDir": "/",
+                      "dockerFilePath": "/docker/Dockerfile"
+                    }
+                  },
+                  "disabledCI": false,
+                  "buildConfiguration": {
+                    "pathIgnoreRules": [
+                      "docs/**",
+                      "mobile/**"
+                    ],
+                    "isAllowList": false,
+                    "ciIgnoreFlagsEnabled": true,
+                    "ignoreEmptyCommits": true
+                  },
+                  "runtimeEnvironment": {
+                    "WHATOMATE_APP__ENVIRONMENT": "production",
+                    "WHATOMATE_APP__DEBUG": "false",
+                    "WHATOMATE_SERVER__HOST": "0.0.0.0",
+                    "WHATOMATE_SERVER__PORT": "8080",
+                    "WHATOMATE_DATABASE__MAX_OPEN_CONNS": "10",
+                    "WHATOMATE_DATABASE__MAX_IDLE_CONNS": "5",
+                    "WHATOMATE_REDIS__URL": "redis://cache:6379/0",
+                    "WHATOMATE_STORAGE__TYPE": "local",
+                    "WHATOMATE_STORAGE__LOCAL_PATH": "/var/data/uploads",
+                    "WHATOMATE_CALLING__AUDIO_DIR": "/var/data/audio",
+                    "WHATOMATE_CALLING__RECORDING_ENABLED": "false",
+                    "WHATOMATE_WHATSAPP__API_VERSION": "v24.0",
+                    "WHATOMATE_COOKIE__SECURE": "true",
+                    "WHATOMATE_RATE_LIMIT__ENABLED": "true",
+                    "WHATOMATE_RATE_LIMIT__TRUST_PROXY": "true",
+                    "WHATOMATE_RATE_LIMIT__LOGIN_MAX_ATTEMPTS": "10",
+                    "WHATOMATE_RATE_LIMIT__REGISTER_MAX_ATTEMPTS": "5",
+                    "WHATOMATE_RATE_LIMIT__REFRESH_MAX_ATTEMPTS": "30",
+                    "WHATOMATE_RATE_LIMIT__SSO_MAX_ATTEMPTS": "10",
+                    "WHATOMATE_RATE_LIMIT__WINDOW_SECONDS": "60",
+                    "WHATOMATE_RATE_LIMIT__API_MAX_REQUESTS": "300",
+                    "WHATOMATE_RATE_LIMIT__API_WINDOW_SECONDS": "60"
+                  },
+                  "healthChecks": [
+                    {
+                      "protocol": "HTTP",
+                      "type": "startupProbe",
+                      "path": "/health",
+                      "port": 8080,
+                      "initialDelaySeconds": 10,
+                      "periodSeconds": 10,
+                      "timeoutSeconds": 5,
+                      "failureThreshold": 30,
+                      "successThreshold": 1
+                    },
+                    {
+                      "protocol": "HTTP",
+                      "type": "readinessProbe",
+                      "path": "/ready",
+                      "port": 8080,
+                      "initialDelaySeconds": 10,
+                      "periodSeconds": 15,
+                      "timeoutSeconds": 5,
+                      "failureThreshold": 6,
+                      "successThreshold": 1
+                    },
+                    {
+                      "protocol": "HTTP",
+                      "type": "livenessProbe",
+                      "path": "/health",
+                      "port": 8080,
+                      "initialDelaySeconds": 30,
+                      "periodSeconds": 30,
+                      "timeoutSeconds": 5,
+                      "failureThreshold": 3,
+                      "successThreshold": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "Volume",
+                "ref": "media",
+                "spec": {
+                  "name": "whatomate-media",
+                  "spec": {
+                    "storageSize": 1024,
+                    "storageClassName": "nvme",
+                    "accessMode": "ReadWriteOnce"
+                  },
+                  "mounts": [
+                    {
+                      "volumeMountPath": "",
+                      "containerMountPath": "/var/data"
+                    }
+                  ],
+                  "attachedObjects": [
+                    {
+                      "id": "${refs.app.id}",
+                      "type": "service"
+                    }
+                  ],
+                  "backupSchedules": [
+                    {
+                      "scheduling": {
+                        "interval": "daily",
+                        "minute": [
+                          0
+                        ],
+                        "hour": [
+                          3
+                        ]
+                      },
+                      "retentionTime": 7
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "Volume",
+                "ref": "cache-data",
+                "spec": {
+                  "name": "whatomate-cache-data",
+                  "spec": {
+                    "storageSize": 1024,
+                    "storageClassName": "nvme",
+                    "accessMode": "ReadWriteOnce"
+                  },
+                  "mounts": [
+                    {
+                      "volumeMountPath": "",
+                      "containerMountPath": "/data"
+                    }
+                  ],
+                  "attachedObjects": [
+                    {
+                      "id": "${refs.cache.id}",
+                      "type": "service"
+                    }
+                  ],
+                  "backupSchedules": [
+                    {
+                      "scheduling": {
+                        "interval": "daily",
+                        "minute": [
+                          0
+                        ],
+                        "hour": [
+                          4
+                        ]
+                      },
+                      "retentionTime": 7
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "SecretGroup",
+                "ref": "secrets",
+                "spec": {
+                  "name": "whatomate-secrets",
+                  "description": "Generated Whatomate secrets and private database connection",
+                  "type": "secret",
+                  "secretType": "environment",
+                  "priority": 100,
+                  "addonDependencies": [
+                    {
+                      "addonId": "${refs.database.id}",
+                      "keys": [
+                        {
+                          "keyName": "POSTGRES_URI",
+                          "aliases": [
+                            "WHATOMATE_DATABASE__URL"
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "secrets": {
+                    "variables": {
+                      "WHATOMATE_APP__ENCRYPTION_KEY": "${fn.randomSecret(48)}",
+                      "WHATOMATE_JWT__SECRET": "${fn.randomSecret(48)}",
+                      "WHATOMATE_WHATSAPP__WEBHOOK_VERIFY_TOKEN": "${fn.randomSecret(48)}",
+                      "WHATOMATE_SERVER__PUBLIC_URL": "https://${refs.app.ports.0.dns}",
+                      "WHATOMATE_SERVER__ALLOWED_ORIGINS": "https://${refs.app.ports.0.dns}"
+                    },
+                    "files": {}
+                  },
+                  "restrictions": {
+                    "restricted": true,
+                    "nfObjects": [
+                      {
+                        "id": "${refs.app.id}",
+                        "type": "service"
+                      }
+                    ],
+                    "tags": []
+                  }
+                }
+              },
+              {
+                "kind": "Workflow",
+                "spec": {
+                  "type": "parallel",
+                  "steps": [
+                    {
+                      "kind": "Condition",
+                      "spec": {
+                        "kind": "Addon",
+                        "spec": {
+                          "data": {
+                            "addonId": "${refs.database.id}"
+                          },
+                          "type": "running"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "Condition",
+                      "spec": {
+                        "kind": "Service",
+                        "spec": {
+                          "data": {
+                            "serviceId": "${refs.cache.id}"
+                          },
+                          "type": "running"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "Action",
+                "ref": "restart-app-with-secrets",
+                "spec": {
+                  "kind": "Service",
+                  "spec": {
+                    "data": {
+                      "serviceId": "${refs.app.id}"
+                    },
+                    "type": "restart"
+                  }
+                }
+              },
+              {
+                "kind": "Condition",
+                "spec": {
+                  "kind": "Service",
+                  "spec": {
+                    "data": {
+                      "serviceId": "${refs.app.id}"
+                    },
+                    "type": "running"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
