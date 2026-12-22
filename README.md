@@ -122,6 +122,7 @@ The **Android APK** GitHub Actions workflow produces a clearly qualified downloa
 
 ## Documentation
 
+- [Android owner journey audit](docs/OWNER_JOURNEY_AUDIT.md)
 - [Redesign audit](docs/REDESIGN_AUDIT.md)
 - [Business audit](docs/BUSINESS_AUDIT.md)
 - [Implementation plan](docs/REDESIGN_PLAN.md)
